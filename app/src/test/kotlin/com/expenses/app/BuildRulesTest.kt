@@ -34,7 +34,7 @@ class BuildRulesTest {
 
     /** The repository's address is written once, as `source_code_url` in strings.xml (docs/card-bills.md D25). */
     @Test fun theSourceCodeAddressIsWrittenOnce() {
-        val url = "github.com/akhilux-design/sumbuddy"
+        val url = "github.com/KartikeyDiyewar/baanto"
         val roots = listOf(File("src/main"), File("src/debug"), File("src/release"))
         val found = roots.flatMap { root -> root.walkTopDown().filter { it.isFile && (it.extension in setOf("kt", "xml", "json")) }.toList() }
             .filter { url in it.readText() }

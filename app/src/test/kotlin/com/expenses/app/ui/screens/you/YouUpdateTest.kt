@@ -28,7 +28,7 @@ class YouUpdateTest {
     @Test fun aNewVersionShowsTheBannerAndTheRowBothOpenAppUpdate() {
         show(YouSamples.updateAvailable)
         compose.onNodeWithText("Update available", useUnmergedTree = true).assertExists()
-        compose.onNodeWithText("SumBuddy 0.3.4", useUnmergedTree = true).assertExists()
+        compose.onNodeWithText("Baanto 0.3.4", useUnmergedTree = true).assertExists()
         compose.onNode(hasText("Update") and hasClickAction()).performClick()
         compose.onNode(hasText("0.3.3 · 0.3.4 is ready", substring = true) and hasClickAction()).performScrollTo().performClick()
         assertEquals(listOf<YouEvent>(YouEvent.OpenAppUpdate, YouEvent.OpenAppUpdate), events)

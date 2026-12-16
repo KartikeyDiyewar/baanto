@@ -92,7 +92,7 @@ class ByHandScreensTest {
         val message = "Hi Rahul, a reminder about the ₹5,000 I lent you on 12 Nov. ₹3,000 is still to come back. Thanks!"
         compose.onNodeWithText("Remind Rahul").assertExists()
         compose.onNodeWithText(message).assertExists()
-        compose.onNodeWithText("You choose the app to send it with. No link, and nothing goes through SumBuddy.").assertExists()
+        compose.onNodeWithText("You choose the app to send it with. No link, and nothing goes through Baanto.").assertExists()
         compose.onNodeWithText("Share reminder").performClick()
         assertEquals(listOf<LoanEvent>(LoanEvent.ShareReminder(message)), events)
     }
