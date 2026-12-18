@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
@@ -14,6 +15,7 @@ import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
@@ -21,6 +23,7 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -94,14 +97,26 @@ fun TabHeader(
     extraAction: (@Composable () -> Unit)? = null,
 ) {
     val style = AppTheme.type.displayL
-    Row(modifier = modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+    val colors = AppTheme.colors
+    Row(
+        modifier = modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Space.s8),
+    ) {
+        Box(
+            modifier = Modifier
+                .width(4.dp)
+                .height(26.dp)
+                .clip(RoundedCornerShape(Radius.full))
+                .background(Brush.verticalGradient(listOf(colors.brandPrimary, colors.accentYellow))),
+        )
         AppText(
             text = title,
             style = style,
             modifier = Modifier
                 .weight(1f)
                 .semantics { heading() },
-            color = AppTheme.colors.textPrimary,
+            color = colors.textPrimary,
         )
         if (extraAction != null) {
             extraAction()

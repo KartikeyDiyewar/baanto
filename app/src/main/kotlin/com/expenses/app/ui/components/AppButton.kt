@@ -13,6 +13,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.Role
@@ -113,7 +114,22 @@ fun AppButton(
 ) {
     val colors = AppTheme.colors
     // The outline is drawn inside the face (RaisedSurface uses Modifier.border) and adds nothing to the padding.
-    val border = if (style == ButtonStyle.Secondary) BorderStroke(SecondaryStrokeWidth, colors.borderSubtle) else null
+    val border = when (style) {
+        ButtonStyle.Primary -> BorderStroke(1.dp, Color.White.copy(alpha = 0.24f))
+        ButtonStyle.Secondary -> BorderStroke(SecondaryStrokeWidth, colors.borderSubtle)
+        ButtonStyle.Ghost -> null
+    }
+    val faceBrush = if (style == ButtonStyle.Primary) {
+        Brush.verticalGradient(
+            if (colors.isDark) listOf(Color(0xFF2CE671), Color(0xFF17BA55))
+            else listOf(Color(0xFF22D665), Color(0xFF13A84B)),
+        )
+    } else null
+    val edge = when (style) {
+        ButtonStyle.Primary -> if (colors.isDark) Color(0xFF074520) else colors.brandEdge
+        ButtonStyle.Secondary -> if (colors.isDark) Color(0xFF0C1510) else colors.edgeNeutral
+        ButtonStyle.Ghost -> null
+    }
     val source = remember { MutableInteractionSource() }
     val opacity by animateFloatAsState(
         targetValue = if (enabled) 1f else DisabledOpacity,
@@ -122,10 +138,11 @@ fun AppButton(
     )
     RaisedSurface(
         faceColor = colors.faceFor(style, onRaised = LocalOnRaisedSurface.current),
-        edgeColor = colors.edgeFor(style),
+        edgeColor = edge,
         modifier = modifier.graphicsLayer { alpha = opacity },
         cornerRadius = Radius.lg,
         border = border,
+        faceBrush = faceBrush,
         onClick = onClick,
         enabled = enabled,
         role = Role.Button,

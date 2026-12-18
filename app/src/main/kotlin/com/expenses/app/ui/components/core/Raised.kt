@@ -16,6 +16,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
@@ -59,6 +60,7 @@ fun RaisedSurface(
     modifier: Modifier = Modifier,
     cornerRadius: Dp = Radius.lg,
     border: BorderStroke? = null,
+    faceBrush: Brush? = null,
     onClick: (() -> Unit)? = null,
     enabled: Boolean = true,
     onClickLabel: String? = null,
@@ -93,7 +95,7 @@ fun RaisedSurface(
                 this.shape = shape
                 clip = true
             }
-            .background(faceColor)
+            .let { if (faceBrush != null) it.background(faceBrush) else it.background(faceColor) }
         if (border != null) face = face.border(border, shape)
         if (onClick != null) {
             face = face.clickable(

@@ -16,7 +16,7 @@
          day the app asks GitHub for the newest version (v0.3.3, App update; nothing about the person is sent). -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
-    <!-- App update (v0.3.3): hands a SumBuddy update the person chose to download, checked against SHA256SUMS, to
+    <!-- App update (v0.3.3): hands a Baanto update the person chose to download, checked against SHA256SUMS, to
          Android's installer, which asks them first. Debug builds have it too, to try the flow against a local folder;
          they never read GitHub and never take an APK with another app id. -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />

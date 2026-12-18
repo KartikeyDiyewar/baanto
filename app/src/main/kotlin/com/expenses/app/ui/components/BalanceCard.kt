@@ -14,6 +14,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -77,31 +80,58 @@ fun BalanceCard(
     onRingClick: () -> Unit = {},
 ) {
     val themeColors = AppTheme.colors
-    val colors = tone.colors(themeColors)
-    val cardBorder = BorderStroke(
-        width = 1.dp,
-        color = if (tone == BalanceCardTone.Neutral) themeColors.borderSubtle else Color.White.copy(alpha = 0.2f),
-    )
+    val style = tone.heroStyle(themeColors)
     val ringClick by rememberUpdatedState(onRingClick)
     // A tappable card is already read as one item. A card that is not tappable is grouped here,
     // so a screen reader says label, amount and caption together.
     val grouping = if (onClick == null) Modifier.semantics(mergeDescendants = true) {} else Modifier
     RaisedSurface(
-        faceColor = colors.face,
-        edgeColor = colors.edge,
+        faceColor = style.face,
+        edgeColor = style.edge,
         modifier = modifier.fillMaxWidth().then(grouping),
         cornerRadius = Radius.xl,
-        border = cardBorder,
+        border = BorderStroke(1.2.dp, style.borderBrush),
+        faceBrush = style.faceBrush,
         onClick = onClick,
         role = Role.Button,
         contentAlignment = Alignment.TopStart,
     ) {
-        val text = BalanceCardText(fadeKey, label, amount, caption, ring)
-        if (fadeKey == null) {
-            BalanceCardContent(text, colors.content, onRingClick = { ringClick() })
-        } else {
-            FadeThroughContent(targetState = text, contentKey = { it.key }) { shown ->
-                BalanceCardContent(shown, colors.content, onRingClick = { ringClick() })
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .drawBehind {
+                    drawCircle(
+                        brush = Brush.radialGradient(
+                            colors = listOf(style.glowColor.copy(alpha = 0.22f), Color.Transparent),
+                            center = Offset(size.width * 0.9f, size.height * 0.1f),
+                            radius = size.maxDimension * 0.72f,
+                        ),
+                        center = Offset(size.width * 0.9f, size.height * 0.1f),
+                        radius = size.maxDimension * 0.72f,
+                    )
+                },
+        ) {
+            val text = BalanceCardText(fadeKey, label, amount, caption, ring)
+            if (fadeKey == null) {
+                BalanceCardContent(
+                    text = text,
+                    labelColor = style.labelColor,
+                    amountColor = style.amountColor,
+                    captionColor = style.captionColor,
+                    ringColor = style.ringColor,
+                    onRingClick = { ringClick() },
+                )
+            } else {
+                FadeThroughContent(targetState = text, contentKey = { it.key }) { shown ->
+                    BalanceCardContent(
+                        text = shown,
+                        labelColor = style.labelColor,
+                        amountColor = style.amountColor,
+                        captionColor = style.captionColor,
+                        ringColor = style.ringColor,
+                        onRingClick = { ringClick() },
+                    )
+                }
             }
         }
     }
@@ -128,7 +158,14 @@ private val RingRoom = MonthRingSize + Space.s8
 
 /** The label, amount and caption on the card's face, and the month ring at the top right when there is one. */
 @Composable
-private fun BalanceCardContent(text: BalanceCardText, color: Color, onRingClick: () -> Unit) {
+private fun BalanceCardContent(
+    text: BalanceCardText,
+    labelColor: Color,
+    amountColor: Color,
+    captionColor: Color,
+    ringColor: Color,
+    onRingClick: () -> Unit,
+) {
     val clearOfRing = if (text.ring != null) Modifier.padding(end = RingRoom) else Modifier
     Box(modifier = Modifier.fillMaxWidth()) {
         Column(
@@ -138,19 +175,19 @@ private fun BalanceCardContent(text: BalanceCardText, color: Color, onRingClick:
             AppText(
                 text = text.label.uppercase(),
                 style = AppTheme.type.label,
-                color = color,
+                color = labelColor,
                 // Screen readers get the label as it was written, not the capitals.
                 modifier = clearOfRing
                     .semantics { contentDescription = text.label },
             )
-            BalanceAmount(amount = text.amount, color = color, modifier = clearOfRing)
-            AppText(text = text.caption, style = AppTheme.type.bodyMStrong, color = color)
+            BalanceAmount(amount = text.amount, color = amountColor, modifier = clearOfRing)
+            AppText(text = text.caption, style = AppTheme.type.bodyMStrong, color = captionColor)
         }
         text.ring?.let { ring ->
             MonthRing(
                 amounts = ring.amounts,
                 description = ring.description,
-                color = color,
+                color = ringColor,
                 onClick = onRingClick,
                 modifier = Modifier.align(Alignment.TopEnd).padding(top = RingTop, end = Space.s20),
             )
@@ -182,10 +219,81 @@ private fun BalanceAmount(amount: String, color: Color, modifier: Modifier = Mod
 
 /** The three colours one tone needs: the face, the band under it, and the text on the face. */
 @Immutable
-private class BalanceCardColors(val face: Color, val edge: Color, val content: Color)
+private class BalanceCardStyle(
+    val face: Color,
+    val faceBrush: Brush,
+    val edge: Color,
+    val borderBrush: Brush,
+    val glowColor: Color,
+    val labelColor: Color,
+    val amountColor: Color,
+    val captionColor: Color,
+    val ringColor: Color,
+)
 
-private fun BalanceCardTone.colors(theme: AppColors): BalanceCardColors = when (this) {
-    BalanceCardTone.Positive -> BalanceCardColors(theme.brandPrimary, theme.brandEdge, theme.textOnBrand)
-    BalanceCardTone.Negative -> BalanceCardColors(theme.accentPink, theme.accentPinkEdge, theme.textOnBrand)
-    BalanceCardTone.Neutral -> BalanceCardColors(theme.bgSurfaceRaised, theme.edgeNeutral, theme.textPrimary)
+private fun BalanceCardTone.heroStyle(theme: AppColors): BalanceCardStyle = when (this) {
+    BalanceCardTone.Positive -> if (theme.isDark) {
+        BalanceCardStyle(
+            face = Color(0xFF0E291A),
+            faceBrush = Brush.linearGradient(listOf(Color(0xFF15472B), Color(0xFF0D2819), Color(0xFF08140E))),
+            edge = Color(0xFF061E10),
+            borderBrush = Brush.verticalGradient(listOf(theme.brandPrimary.copy(alpha = 0.72f), Color(0xFF1D3B2B))),
+            glowColor = theme.brandPrimary,
+            labelColor = Color(0xFF69F09E),
+            amountColor = Color.White,
+            captionColor = Color(0xFFBFEAD0),
+            ringColor = Color(0xFF4BE885),
+        )
+    } else {
+        BalanceCardStyle(
+            face = Color(0xFF129E47),
+            faceBrush = Brush.linearGradient(listOf(Color(0xFF19BA57), Color(0xFF0E873D))),
+            edge = Color(0xFF095927),
+            borderBrush = Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.35f), Color(0xFF0B6E31))),
+            glowColor = Color.White,
+            labelColor = Color(0xFFD9FCE6),
+            amountColor = Color.White,
+            captionColor = Color(0xFFEBFFF2),
+            ringColor = Color.White,
+        )
+    }
+    BalanceCardTone.Negative -> if (theme.isDark) {
+        BalanceCardStyle(
+            face = Color(0xFF211018),
+            faceBrush = Brush.linearGradient(listOf(Color(0xFF381625), Color(0xFF1E0E16), Color(0xFF110A0E))),
+            edge = Color(0xFF1D0711),
+            borderBrush = Brush.verticalGradient(listOf(theme.accentPink.copy(alpha = 0.7f), Color(0xFF3B1B29))),
+            glowColor = theme.accentPink,
+            labelColor = Color(0xFFFF9ECE),
+            amountColor = Color.White,
+            captionColor = Color(0xFFF3C6DB),
+            ringColor = Color(0xFFFF8EC4),
+        )
+    } else {
+        BalanceCardStyle(
+            face = Color(0xFFCC3378),
+            faceBrush = Brush.linearGradient(listOf(Color(0xFFDE4389), Color(0xFFB02564))),
+            edge = Color(0xFF7D1644),
+            borderBrush = Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.3f), Color(0xFF8C1B4E))),
+            glowColor = Color.White,
+            labelColor = Color(0xFFFFE0EF),
+            amountColor = Color.White,
+            captionColor = Color(0xFFFFEDF5),
+            ringColor = Color.White,
+        )
+    }
+    BalanceCardTone.Neutral -> BalanceCardStyle(
+        face = theme.bgSurfaceRaised,
+        faceBrush = Brush.linearGradient(
+            if (theme.isDark) listOf(Color(0xFF182920), Color(0xFF0F1B15))
+            else listOf(theme.bgSurface, theme.bgSurfaceRaised),
+        ),
+        edge = if (theme.isDark) Color(0xFF09120D) else theme.edgeNeutral,
+        borderBrush = Brush.verticalGradient(listOf(theme.borderSubtle, theme.borderSubtle.copy(alpha = 0.55f))),
+        glowColor = theme.brandPrimary,
+        labelColor = theme.textSecondary,
+        amountColor = theme.textPrimary,
+        captionColor = theme.textSecondary,
+        ringColor = theme.textPrimary,
+    )
 }

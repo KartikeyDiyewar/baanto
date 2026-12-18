@@ -3,13 +3,19 @@ package com.expenses.app.ui.components
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.ui.semantics.contentDescription
@@ -55,28 +61,55 @@ fun StatTile(
     modifier: Modifier = Modifier,
     tone: StatTileTone = StatTileTone.Neutral,
 ) {
+    val colors = AppTheme.colors
     val tileShape = RoundedCornerShape(Radius.lg)
+    val tileBrush = when (tone) {
+        StatTileTone.Positive -> Brush.linearGradient(
+            if (colors.isDark) listOf(Color(0xFF11291B), Color(0xFF0C1812))
+            else listOf(Color(0xFFE9FBEF), colors.bgSurface),
+        )
+        StatTileTone.Negative -> Brush.linearGradient(
+            if (colors.isDark) listOf(Color(0xFF28131A), Color(0xFF130E11))
+            else listOf(Color(0xFFFFEDF2), colors.bgSurface),
+        )
+        StatTileTone.Neutral -> Brush.linearGradient(listOf(colors.bgSurface, colors.bgSurface))
+    }
+    val tileBorder = when (tone) {
+        StatTileTone.Positive -> colors.brandPrimary.copy(alpha = if (colors.isDark) 0.42f else 0.35f)
+        StatTileTone.Negative -> colors.statusNegative.copy(alpha = if (colors.isDark) 0.42f else 0.35f)
+        StatTileTone.Neutral -> colors.borderSubtle
+    }
+    val dotColor = when (tone) {
+        StatTileTone.Positive -> colors.brandPrimary
+        StatTileTone.Negative -> colors.statusNegative
+        StatTileTone.Neutral -> colors.textTertiary
+    }
     Column(
         modifier = modifier
             .clip(tileShape)
-            .background(AppTheme.colors.bgSurface, tileShape)
-            .border(1.dp, AppTheme.colors.borderSubtle, tileShape)
+            .background(tileBrush, tileShape)
+            .border(1.dp, tileBorder, tileShape)
             .semantics(mergeDescendants = true) {}
             .padding(horizontal = Space.s16, vertical = Space.s12),
-        verticalArrangement = Arrangement.spacedBy(Space.s2),
+        verticalArrangement = Arrangement.spacedBy(Space.s4),
     ) {
         val type = AppTheme.type
-        AppText(
-            text = label.uppercase(),
-            style = type.label,
-            modifier = Modifier
-                .semantics { contentDescription = label },
-            color = AppTheme.colors.textSecondary,
-        )
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Space.s8),
+        ) {
+            Box(modifier = Modifier.size(6.dp).clip(CircleShape).background(dotColor))
+            AppText(
+                text = label.uppercase(),
+                style = type.label,
+                modifier = Modifier.semantics { contentDescription = label },
+                color = colors.textSecondary,
+            )
+        }
         AppText(
             text = value,
             style = type.headingL,
-                        color = valueColor(tone),
+            color = valueColor(tone),
         )
     }
 }

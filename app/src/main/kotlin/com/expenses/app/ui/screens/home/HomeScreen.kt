@@ -367,16 +367,27 @@ private fun Greeting(user: HomeUser, today: LocalDate, view: HomeView, onViewCha
             Row(
                 modifier = Modifier
                     .clip(RoundedCornerShape(Radius.full))
-                    .background(colors.bgSurface)
-                    .border(1.dp, colors.borderSubtle, RoundedCornerShape(Radius.full))
-                    .padding(horizontal = Space.s8, vertical = Space.s4),
+                    .background(
+                        Brush.horizontalGradient(
+                            if (colors.isDark) listOf(Color(0xFF15291E), Color(0xFF0E1A14))
+                            else listOf(colors.brandSoft, colors.bgSurface),
+                        ),
+                    )
+                    .border(
+                        1.dp,
+                        Brush.horizontalGradient(
+                            listOf(colors.brandPrimary.copy(alpha = 0.55f), colors.accentYellow.copy(alpha = 0.45f)),
+                        ),
+                        RoundedCornerShape(Radius.full),
+                    )
+                    .padding(horizontal = Space.s12, vertical = Space.s4),
                 horizontalArrangement = Arrangement.spacedBy(Space.s8),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Box(
                     modifier = Modifier
-                        .size(18.dp)
-                        .clip(RoundedCornerShape(5.dp))
+                        .size(20.dp)
+                        .clip(RoundedCornerShape(6.dp))
                         .background(
                             Brush.linearGradient(
                                 colors = listOf(colors.brandPrimary, colors.accentYellow),
@@ -387,12 +398,12 @@ private fun Greeting(user: HomeUser, today: LocalDate, view: HomeView, onViewCha
                     AppText(
                         text = "B",
                         style = AppTheme.type.label,
-                        color = Color(0xFF0A0C0B),
+                        color = Color(0xFF09110D),
                     )
                 }
                 AppText(
                     text = stringResource(R.string.app_name),
-                    style = AppTheme.type.bodyMStrong,
+                    style = AppTheme.type.title,
                     color = colors.textPrimary,
                 )
             }
@@ -495,12 +506,22 @@ private fun IgnoredBanner(payment: IgnoredPayment, onUndo: () -> Unit) {
  */
 @Composable
 internal fun HighlightCard(content: @Composable ColumnScope.() -> Unit) {
+    val colors = AppTheme.colors
+    val cardBrush = Brush.linearGradient(
+        if (colors.isDark) listOf(Color(0xFF28200B), Color(0xFF132018), Color(0xFF0D1611))
+        else listOf(Color(0xFFFFF8E1), colors.bgSurface),
+    )
+    val rimBrush = Brush.verticalGradient(
+        if (colors.isDark) listOf(colors.accentYellow.copy(alpha = 0.85f), colors.borderSubtle)
+        else listOf(colors.accentYellow, colors.accentYellowEdge.copy(alpha = 0.5f)),
+    )
     RaisedSurface(
-        faceColor = AppTheme.colors.bgSurfaceRaised,
-        edgeColor = AppTheme.colors.accentYellowEdge,
+        faceColor = colors.bgSurfaceRaised,
+        edgeColor = if (colors.isDark) Color(0xFF241B05) else colors.accentYellowEdge,
         modifier = Modifier.fillMaxWidth(),
         cornerRadius = Radius.xl,
-        border = BorderStroke(HighlightBorderWidth, AppTheme.colors.accentYellow),
+        border = BorderStroke(1.5.dp, rimBrush),
+        faceBrush = cardBrush,
         contentAlignment = Alignment.TopStart,
     ) {
         // Split and Not now take the lighter Secondary face, so they do not look disabled on the grey card.

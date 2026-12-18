@@ -33,6 +33,8 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.res.stringResource
@@ -226,8 +228,20 @@ fun BottomNav(
             .fillMaxWidth()
             .padding(start = Space.s16, top = Space.s16, end = Space.s16, bottom = Space.s8)
             .clip(dockShape)
-            .background(colors.bgSurfaceRaised)
-            .border(BottomNavDockBorder, colors.borderSubtle, dockShape)
+            .background(
+                Brush.verticalGradient(
+                    if (colors.isDark) listOf(Color(0xFF13221B), Color(0xFF0A130F))
+                    else listOf(colors.bgSurface, colors.bgSurfaceRaised),
+                ),
+            )
+            .border(
+                BottomNavDockBorder,
+                Brush.verticalGradient(
+                    if (colors.isDark) listOf(colors.brandPrimary.copy(alpha = 0.36f), colors.borderSubtle)
+                    else listOf(colors.borderSubtle, colors.borderSubtle),
+                ),
+                dockShape,
+            )
             .padding(BottomNavDockBorder + Space.s8)
             .selectableGroup(),
         content = {
@@ -285,10 +299,21 @@ private fun BottomNavPill(drop: State<Float>) {
             val edge = EdgeHeight.toPx()
             val face = Size(size.width, (size.height - edge).coerceAtLeast(0f))
             val r = minOf(face.height, face.width) / 2f
-            drawRoundRect(colors.brandEdge, topLeft = Offset(0f, edge), size = face, cornerRadius = CornerRadius(r, r))
+            val dropPx = drop.value * Motion.PressDistance.toPx()
             drawRoundRect(
-                colors.brandPrimary,
-                topLeft = Offset(0f, drop.value * Motion.PressDistance.toPx()),
+                color = if (colors.isDark) Color(0xFF07421E) else colors.brandEdge,
+                topLeft = Offset(0f, edge),
+                size = face,
+                cornerRadius = CornerRadius(r, r),
+            )
+            drawRoundRect(
+                brush = Brush.verticalGradient(
+                    colors = if (colors.isDark) listOf(Color(0xFF2EE874), Color(0xFF15AD4E))
+                    else listOf(Color(0xFF22D665), colors.brandPrimary),
+                    startY = dropPx,
+                    endY = dropPx + face.height,
+                ),
+                topLeft = Offset(0f, dropPx),
                 size = face,
                 cornerRadius = CornerRadius(r, r),
             )

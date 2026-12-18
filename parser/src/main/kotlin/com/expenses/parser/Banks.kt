@@ -42,6 +42,12 @@ object Banks {
     const val PAYTM = "Paytm"
     const val PHONEPE = "PhonePe"
     const val CRED = "CRED"
+    const val SUPER_MONEY = "super.money"
+    const val NAVI = "Navi"
+    const val KIWI = "Kiwi"
+    const val TATA_NEU = "Tata Neu"
+    const val BAJAJ = "Bajaj Finserv"
+    const val BHIM = "BHIM"
 
     /** Issuers whose money sits in a wallet rather than a bank account. */
     val WALLETS: Set<String> = setOf(AMAZON_PAY, PAYTM, PHONEPE)
@@ -49,11 +55,11 @@ object Banks {
     /** DLT header code (the part after the operator prefix, without suffix), upper case. */
     private val HEADERS: Map<String, String> = buildMap {
         fun add(name: String, vararg codes: String) { for (code in codes) this[code] = name }
-        add(HDFC, "HDFCBK", "HDFCBN", "HDFCCC", "HDFCBA")
-        add(ICICI, "ICICIB", "ICICIT", "ICICIO", "ICICIC")
+        add(HDFC, "HDFCBK", "HDFCBN", "HDFCCC", "HDFCBA", "HDFCUP", "HDFCRU", "PAYZAP")
+        add(ICICI, "ICICIB", "ICICIT", "ICICIO", "ICICIC", "ICICIU", "ICICIR")
         add(SBI, "SBIINB", "SBIPSG", "CBSSBI", "ATMSBI", "SBIUPI", "SBIBNK", "SBIOTP", "SBYONO")
-        add(SBI_CARD, "SBICRD", "SBICARD", "SBICAR")
-        add(AXIS, "AXISBK", "AXISCC", "AXISBN")
+        add(SBI_CARD, "SBICRD", "SBICARD", "SBICAR", "SBIRUP")
+        add(AXIS, "AXISBK", "AXISCC", "AXISBN", "AXISUP")
         add(KOTAK, "KOTAKB", "KOTAK", "KMBANK")
         add(PNB, "PNBSMS", "PNBBNK", "PUNBNK")
         add(BOB, "BOBSMS", "BOBTXN", "BOBCRD", "BARODA")
@@ -81,14 +87,20 @@ object Banks {
         add(PAYTM_BANK, "PAYTMB", "PYTMBK")
         add(AIRTEL_BANK, "AIRBNK", "AIRTBK")
         add(IPPB, "IPBMSG", "IPPBNK")
-        add(JUPITER, "JUPITR", "JUPTER")
+        add(JUPITER, "JUPITR", "JUPTER", "JPBANK")
         add(FI, "FIMONY", "FIBANK")
         add(SLICE, "SLICEIT", "SLCEIT")
         add(ONECARD, "ONECRD", "ONECARD")
         add(AMAZON_PAY, "AMAZON", "AMZPAY", "APAYIN")
         add(PAYTM, "PAYTM", "IPAYTM")
         add(PHONEPE, "PHONPE", "PHONEPE")
-        add(CRED, "CREDIN", "CREDCL")
+        add(CRED, "CREDIN", "CREDCL", "CREDPY", "CRED")
+        add(SUPER_MONEY, "SUPRMY", "SPRMNY")
+        add(NAVI, "NAVIFIN", "NAVIUP")
+        add(KIWI, "KIWICC", "GOKIWI")
+        add(TATA_NEU, "TATANE", "NEUCRD")
+        add(BAJAJ, "BAJAJF", "BFLTXN")
+        add(BHIM, "BHIMUP", "NPCIBH")
     }
 
     /** Names and short forms as they appear in message text, most specific first. */
@@ -129,8 +141,13 @@ object Banks {
         "Amazon\\s*Pay" to AMAZON_PAY,
         "PhonePe" to PHONEPE,
         "Paytm" to PAYTM,
+        "Bajaj\\s*Finserv" to BAJAJ,
+        "Tata\\s*Neu" to TATA_NEU,
+        "super\\.money" to SUPER_MONEY,
+        "PayZapp" to HDFC,
         "Jupiter" to JUPITER,
         "slice" to SLICE,
+        "BHIM" to BHIM,
         "CRED" to CRED,
     ).map { (pattern, name) -> Regex("(?<![A-Za-z0-9@.])(?:$pattern)(?![A-Za-z0-9])", RegexOption.IGNORE_CASE) to name }
 
