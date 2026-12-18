@@ -1,5 +1,6 @@
 package com.expenses.app.ui.components
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -75,7 +76,12 @@ fun BalanceCard(
     ring: MonthRingData? = null,
     onRingClick: () -> Unit = {},
 ) {
-    val colors = tone.colors(AppTheme.colors)
+    val themeColors = AppTheme.colors
+    val colors = tone.colors(themeColors)
+    val cardBorder = BorderStroke(
+        width = 1.dp,
+        color = if (tone == BalanceCardTone.Neutral) themeColors.borderSubtle else Color.White.copy(alpha = 0.2f),
+    )
     val ringClick by rememberUpdatedState(onRingClick)
     // A tappable card is already read as one item. A card that is not tappable is grouped here,
     // so a screen reader says label, amount and caption together.
@@ -85,6 +91,7 @@ fun BalanceCard(
         edgeColor = colors.edge,
         modifier = modifier.fillMaxWidth().then(grouping),
         cornerRadius = Radius.xl,
+        border = cardBorder,
         onClick = onClick,
         role = Role.Button,
         contentAlignment = Alignment.TopStart,

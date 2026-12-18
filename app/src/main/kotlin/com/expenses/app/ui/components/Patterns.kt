@@ -147,11 +147,13 @@ fun SurfaceCard(
     } else {
         Modifier.defaultMinSize(minHeight = MinTouchTarget).clickable(role = Role.Button, onClick = onClick)
     }
+    val cardShape = RoundedCornerShape(Radius.lg)
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(Radius.lg))
+            .clip(cardShape)
             .background(AppTheme.colors.bgSurface)
+            .border(1.dp, AppTheme.colors.borderSubtle, cardShape)
             .then(tappable)
             .padding(style.contentPadding),
         verticalArrangement = Arrangement.spacedBy(style.gap),

@@ -4,6 +4,7 @@ import androidx.activity.compose.BackHandler
 import androidx.annotation.StringRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -16,6 +17,7 @@ import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
@@ -26,6 +28,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -353,36 +357,77 @@ private fun SeenAt.label(): String = when (this) {
  */
 @Composable
 private fun Greeting(user: HomeUser, today: LocalDate, view: HomeView, onViewChange: (HomeView) -> Unit) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(Space.s12),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        val name = user.firstName
-        if (name != null) {
-            Avatar(initial = name.take(1).uppercase(), color = user.avatarColor, photo = LocalSelfPhoto.current)
-        }
-        Column(modifier = Modifier.weight(1f)) {
-            AppText(
-                text = if (name != null) {
-                    stringResource(R.string.home_greeting, name)
-                } else {
-                    stringResource(R.string.home_greeting_no_name)
+    val colors = AppTheme.colors
+    Column(verticalArrangement = Arrangement.spacedBy(Space.s8)) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Row(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(Radius.full))
+                    .background(colors.bgSurface)
+                    .border(1.dp, colors.borderSubtle, RoundedCornerShape(Radius.full))
+                    .padding(horizontal = Space.s8, vertical = Space.s4),
+                horizontalArrangement = Arrangement.spacedBy(Space.s8),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(18.dp)
+                        .clip(RoundedCornerShape(5.dp))
+                        .background(
+                            Brush.linearGradient(
+                                colors = listOf(colors.brandPrimary, colors.accentYellow),
+                            ),
+                        ),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    AppText(
+                        text = "B",
+                        style = AppTheme.type.label,
+                        color = Color(0xFF0A0C0B),
+                    )
+                }
+                AppText(
+                    text = stringResource(R.string.app_name),
+                    style = AppTheme.type.bodyMStrong,
+                    color = colors.textPrimary,
+                )
+            }
+            SegmentedToggle(
+                left = stringResource(R.string.home_view_me),
+                right = stringResource(R.string.home_view_family),
+                selected = if (view == HomeView.Me) SegmentedToggleSide.Left else SegmentedToggleSide.Right,
+                onSelectedChange = { side ->
+                    onViewChange(if (side == SegmentedToggleSide.Left) HomeView.Me else HomeView.Family)
                 },
-                style = AppTheme.type.headingM,
-                modifier = Modifier.semantics { heading() },
-                color = AppTheme.colors.textPrimary,
             )
-            AppText(text = todayLabel(today), style = AppTheme.type.caption, color = AppTheme.colors.textSecondary)
         }
-        SegmentedToggle(
-            left = stringResource(R.string.home_view_me),
-            right = stringResource(R.string.home_view_family),
-            selected = if (view == HomeView.Me) SegmentedToggleSide.Left else SegmentedToggleSide.Right,
-            onSelectedChange = { side ->
-                onViewChange(if (side == SegmentedToggleSide.Left) HomeView.Me else HomeView.Family)
-            },
-        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(Space.s12),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            val name = user.firstName
+            if (name != null) {
+                Avatar(initial = name.take(1).uppercase(), color = user.avatarColor, photo = LocalSelfPhoto.current)
+            }
+            Column(modifier = Modifier.weight(1f)) {
+                AppText(
+                    text = if (name != null) {
+                        stringResource(R.string.home_greeting, name)
+                    } else {
+                        stringResource(R.string.home_greeting_no_name)
+                    },
+                    style = AppTheme.type.headingM,
+                    modifier = Modifier.semantics { heading() },
+                    color = colors.textPrimary,
+                )
+                AppText(text = todayLabel(today), style = AppTheme.type.caption, color = colors.textSecondary)
+            }
+        }
     }
 }
 

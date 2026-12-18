@@ -1,6 +1,7 @@
 package com.expenses.app.ui.components
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -15,6 +16,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.unit.dp
 import com.expenses.app.ui.components.core.AppText
 import com.expenses.app.ui.format.readAs
 import com.expenses.app.ui.format.upiIdLineBreaks
@@ -94,8 +96,14 @@ internal fun FlatRow(
  *
  * @param color the fill, `color/bg/surface` in every row of the design.
  */
-internal fun Modifier.flatRowSurface(color: Color): Modifier =
-    fillMaxWidth().clip(RoundedCornerShape(Radius.lg)).background(color)
+@Composable
+internal fun Modifier.flatRowSurface(color: Color): Modifier {
+    val shape = RoundedCornerShape(Radius.lg)
+    return fillMaxWidth()
+        .clip(shape)
+        .background(color)
+        .border(1.dp, AppTheme.colors.borderSubtle, shape)
+}
 
 /**
  * How a row reacts to touch: a button when [onClick] is given; otherwise not tappable, and read by screen readers

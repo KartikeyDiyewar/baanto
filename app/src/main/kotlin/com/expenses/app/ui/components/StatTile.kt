@@ -1,6 +1,7 @@
 package com.expenses.app.ui.components
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -8,11 +9,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.dp
 import com.expenses.app.ui.components.core.AppText
 import com.expenses.app.ui.theme.AppTheme
 import com.expenses.app.ui.theme.Radius
@@ -52,9 +55,12 @@ fun StatTile(
     modifier: Modifier = Modifier,
     tone: StatTileTone = StatTileTone.Neutral,
 ) {
+    val tileShape = RoundedCornerShape(Radius.lg)
     Column(
         modifier = modifier
-            .background(AppTheme.colors.bgSurface, RoundedCornerShape(Radius.lg))
+            .clip(tileShape)
+            .background(AppTheme.colors.bgSurface, tileShape)
+            .border(1.dp, AppTheme.colors.borderSubtle, tileShape)
             .semantics(mergeDescendants = true) {}
             .padding(horizontal = Space.s16, vertical = Space.s12),
         verticalArrangement = Arrangement.spacedBy(Space.s2),
