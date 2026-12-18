@@ -7,19 +7,12 @@
         android:name="android.hardware.telephony"
         android:required="false" />
 
-    <!-- Bank SMS are read and parsed on this phone only. -->
-    <uses-permission android:name="android.permission.READ_SMS" />
-    <uses-permission android:name="android.permission.RECEIVE_SMS" />
     <!-- Payment detected notifications (asked for during onboarding on Android 13 and later). -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- Splitting with friends talks to the app's server (only group data; never SMS or personal expenses), and once a
          day the app asks GitHub for the newest version (v0.3.3, App update; nothing about the person is sent). -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
-    <!-- App update (v0.3.3): hands a SumBuddy update the person chose to download, checked against SHA256SUMS, to
-         Android's installer, which asks them first. Debug builds have it too, to try the flow against a local folder;
-         they never read GitHub and never take an APK with another app id. -->
-    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <!-- androidx.credentials brings in androidx.biometric, which asks for these two (for passkeys). The app signs in
          with Google only and never asks for a fingerprint or face, so they are taken out of the merged manifest. -->
     <uses-permission
@@ -100,16 +93,16 @@
             android:exported="false"
             android:targetActivity=".MainActivity" />
 
-        <!-- New SMS. Exported because the system sends SMS_RECEIVED; only a sender holding BROADCAST_SMS (the
-             system) can reach it. -->
-        <receiver
-            android:name=".sms.SmsReceivedReceiver"
+        <!-- Reads incoming bank SMS and UPI app notifications locally when the person grants Notification access. -->
+        <service
+            android:name=".sms.PaymentNotificationListenerService"
             android:exported="true"
-            android:permission="android.permission.BROADCAST_SMS">
+            android:label="@string/app_name"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
             <intent-filter>
-                <action android:name="android.provider.Telephony.SMS_RECEIVED" />
+                <action android:name="android.service.notification.NotificationListenerService" />
             </intent-filter>
-        </receiver>
+        </service>
 
         <!-- Ignore on the "Payment detected" notification. Reached only by the app's own PendingIntents. -->
         <receiver

@@ -84,6 +84,9 @@ android {
             storePassword = keys.getProperty("storePassword")
             keyAlias = keys.getProperty("keyAlias")
             keyPassword = keys.getProperty("keyPassword")
+            enableV1Signing = true
+            enableV2Signing = true
+            enableV3Signing = true
         }
     } else {
         null

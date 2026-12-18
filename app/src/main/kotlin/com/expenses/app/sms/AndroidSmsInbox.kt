@@ -60,8 +60,7 @@ class AndroidSmsInbox(context: Context, private val io: CoroutineDispatcher) : P
     private val appContext: Context = context.applicationContext
     private val resolver: ContentResolver get() = appContext.contentResolver
 
-    override fun canRead(): Boolean =
-        ContextCompat.checkSelfPermission(appContext, Manifest.permission.READ_SMS) == PackageManager.PERMISSION_GRANTED
+    override fun canRead(): Boolean = false
 
     override suspend fun count(from: Instant, until: Instant?): Int {
         if (!canRead()) return 0

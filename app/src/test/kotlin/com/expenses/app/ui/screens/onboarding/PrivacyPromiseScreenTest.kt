@@ -75,9 +75,9 @@ class PrivacyPromiseScreenTest {
     @Test fun theFooterButtonsHugTheirHeightAsTheButtonDoes() {
         show()
         val bottom = compose.onRoot().getUnclippedBoundsInRoot().bottom
-        val allow = compose.onNodeWithText("Allow SMS access").getUnclippedBoundsInRoot()
+        val allow = compose.onNodeWithText("Allow notification access").getUnclippedBoundsInRoot()
         val byHand = compose.onNodeWithText("Not now, I'll type them in").getUnclippedBoundsInRoot()
-        allow.height.assertIsEqualTo(52.dp, "Allow SMS access's face")
+        allow.height.assertIsEqualTo(52.dp, "Allow notification access's face")
         byHand.height.assertIsEqualTo(44.dp, "the Ghost face")
         (bottom - byHand.bottom).assertIsEqualTo(13.dp, "under the Ghost face")
         (byHand.top - allow.bottom).assertIsEqualTo(17.dp, "from Allow's face to the Ghost face: its edge and the gap")
