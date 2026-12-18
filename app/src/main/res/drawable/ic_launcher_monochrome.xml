@@ -3,19 +3,12 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-  <!-- Split halves with clean diagonal gap inside 66dp safe zone -->
   <path
       android:fillColor="#FFFFFFFF"
-      android:pathData="M34.2,68.8 A23,23 0 0,1 66.8,36.2 L58.5,44.5 A11.5,11.5 0 0,0 42.5,60.5 Z"/>
+      android:fillType="evenOdd"
+      android:pathData="M36,30 H57 C64.5,30 69.5,34.2 69.5,40.8 C69.5,46.2 65.8,49.8 60.2,51.2 L39.8,56.8 C37.2,57.5 35.5,55.8 35.5,53.2 V33.5 C35.5,31.4 37.2,30 39.2,30 Z M43,36.8 V49.0 L56.8,45.2 C60.5,44.2 62.2,42.5 62.2,40.5 C62.2,38.1 60.1,36.8 56.5,36.8 Z"/>
   <path
       android:fillColor="#FFFFFFFF"
-      android:pathData="M73.8,39.2 A23,23 0 0,1 41.2,71.8 L49.5,63.5 A11.5,11.5 0 0,0 65.5,47.5 Z"/>
-  <!-- Rupee ₹ mark in center -->
-  <path
-      android:pathData="M48.5,47.8 H59.5 M48.5,51.6 H59.5 M51.5,47.8 C55.4,47.8 56.6,49.6 56.6,51.6 C56.6,54.1 54.4,55.8 50.3,55.8 L57.8,62.2"
-      android:fillColor="#00000000"
-      android:strokeColor="#FFFFFFFF"
-      android:strokeWidth="2.5"
-      android:strokeLineCap="round"
-      android:strokeLineJoin="round"/>
+      android:fillType="evenOdd"
+      android:pathData="M39.5,60.2 L62.0,54.0 C67.6,54.6 71.5,58.8 71.5,64.8 C71.5,72.2 65.8,77.5 57.2,77.5 H39.5 C37.2,77.5 35.5,75.8 35.5,73.5 V64.5 C35.5,62.3 37.2,60.8 39.5,60.2 Z M43,64.8 V70.8 H56.8 C61.2,70.8 64.0,68.6 64.0,65.2 C64.0,62.2 61.5,60.5 57.5,61.6 Z"/>
 </vector>
