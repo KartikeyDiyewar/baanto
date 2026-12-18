@@ -1,35 +1,44 @@
 package com.expenses.app.ui.screens.onboarding
 
 import android.Manifest
+import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
+import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.core.app.NotificationManagerCompat
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 
-/** How the person answered the system's notification-access step. */
+/** The SMS permissions asked for together: reading the inbox, and hearing about new messages. One system dialog. */
+private val SmsPermissions = arrayOf(Manifest.permission.READ_SMS, Manifest.permission.RECEIVE_SMS)
+
+/** How the person answered the system's SMS dialog. */
 internal enum class SmsAccessResult {
-    /** Notification access is on. */
+    /** SMS access is on. */
     Granted,
 
-    /** Notification access is still off. */
+    /** They chose Don't allow; Android could ask again later. */
     Denied,
 
-    /** Kept for compatibility with the blocked route. */
+    /** Android will not show the dialog again ("don't ask again"): only Settings can turn SMS access on. */
     Blocked,
 }
 
-/** True when Notification access is enabled for this app so it can read incoming bank/UPI alerts. */
+/** True when the app may read SMS. */
 internal fun Context.hasSmsAccess(): Boolean =
-    NotificationManagerCompat.getEnabledListenerPackages(this).contains(packageName)
+    ContextCompat.checkSelfPermission(this, Manifest.permission.READ_SMS) == PackageManager.PERMISSION_GRANTED
 
 /**
  * True when Allow notifications should be shown: on Android 13 and later, while notifications are not allowed.
@@ -46,8 +55,21 @@ internal fun Context.openAppSettings() {
 }
 
 /**
- * Opens Android's Notification access settings so the person can switch on payment notification reading, and
- * calls [onResult] once they come back.
+ * Prepares the system dialog that asks for SMS access, and returns the function that shows it. [onResult] is
+ * called with the answer. When access is already on, Android answers at once without a dialog.
+ *
+ * Android does not say directly whether the person tapped Don't allow, dismissed the dialog, or will no longer be
+ * asked, so it is read from whether Android would explain the request before and after asking: after a first Don't
+ * allow it would; after a second one it stops asking. A dialog closed without an answer is not reported; when that
+ * happens twice in a row, Android is no longer showing the dialog, so the answer is [SmsAccessResult.Blocked].
+ *
+ * Whether the person said no before, in an earlier screen or session, is kept on the phone ([askedBefore],
+ * [onAnswered]): when they did and Android would not explain the request, Android shows no dialog any more, so the
+ * answer is [SmsAccessResult.Blocked] at once, without a silent first tap.
+ *
+ * @param askedBefore true when the person said no to the dialog before.
+ * @param onAnswered called when the person said no to the dialog, to remember it.
+ * @param onResult called with the answer.
  */
 @Composable
 internal fun rememberSmsAccessRequest(
@@ -55,21 +77,42 @@ internal fun rememberSmsAccessRequest(
     onAnswered: () -> Unit,
     onResult: (SmsAccessResult) -> Unit,
 ): () -> Unit {
-    val context = androidx.compose.ui.platform.LocalContext.current
-    val currentOnAnswered by rememberUpdatedState(onAnswered)
+    val activity = LocalActivity.current
     val currentOnResult by rememberUpdatedState(onResult)
-    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
-        currentOnAnswered()
-        currentOnResult(if (context.hasSmsAccess()) SmsAccessResult.Granted else SmsAccessResult.Denied)
+    val currentOnAnswered by rememberUpdatedState(onAnswered)
+    val currentAskedBefore by rememberUpdatedState(askedBefore)
+    var explainedBefore by rememberSaveable { mutableStateOf(false) }
+    var unanswered by rememberSaveable { mutableIntStateOf(0) }
+    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { answers ->
+        val explainedNow = activity?.shouldExplainSms() == true
+        val result = when {
+            answers[Manifest.permission.READ_SMS] == true -> SmsAccessResult.Granted
+            explainedNow -> SmsAccessResult.Denied
+            explainedBefore || unanswered > 0 || currentAskedBefore -> SmsAccessResult.Blocked
+            else -> null
+        }
+        if (result == null) {
+            unanswered++
+        } else {
+            unanswered = 0
+            if (result != SmsAccessResult.Granted) currentOnAnswered()
+            currentOnResult(result)
+        }
     }
     return {
-        if (context.hasSmsAccess()) {
-            currentOnResult(SmsAccessResult.Granted)
+        val granted = activity?.hasSmsAccess() == true
+        explainedBefore = activity?.shouldExplainSms() == true
+        if (!granted && currentAskedBefore && !explainedBefore) {
+            currentOnResult(SmsAccessResult.Blocked)
         } else {
-            launcher.launch(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
+            launcher.launch(SmsPermissions)
         }
     }
 }
+
+/** True when Android would show its explanation before asking for SMS access: the person said no once before. */
+private fun Activity.shouldExplainSms(): Boolean =
+    ActivityCompat.shouldShowRequestPermissionRationale(this, Manifest.permission.READ_SMS)
 
 /**
  * Prepares the system dialog that asks to show notifications (Android 13 and later), and returns the function

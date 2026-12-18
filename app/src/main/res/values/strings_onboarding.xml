@@ -41,14 +41,14 @@
     <string name="onboarding_privacy_phone_title">Read on your phone only</string>
     <string name="onboarding_privacy_phone_body">Nothing is uploaded, ever.</string>
     <string name="onboarding_privacy_bank_title">Only payments are kept</string>
-    <string name="onboarding_privacy_bank_body">We read bank and UPI notifications on this phone to find payments. Other notifications and OTPs are skipped and never stored.</string>
+    <string name="onboarding_privacy_bank_body">We read your SMS inbox to find bank and UPI payments. Other messages, OTPs included, are skipped and never stored.</string>
     <string name="onboarding_privacy_code_title">What we keep stays here</string>
     <string name="onboarding_privacy_code_body">Amount, merchant, account and the payment message are kept on this phone. See them any time in You.</string>
     <!-- Fourth promise (docs/card-bills.md D26). Not a link: the link is on You. -->
     <string name="onboarding_privacy_source_title">Check it yourself</string>
     <string name="onboarding_privacy_source_body">The code that reads SMS is public.</string>
-    <string name="onboarding_privacy_note">Android will open Notification access next. Switch on Baanto there; you can turn it off any time in Settings.</string>
-    <string name="onboarding_privacy_allow">Allow notification access</string>
+    <string name="onboarding_privacy_note">Android will ask for SMS permission next. You can switch it off any time in Settings.</string>
+    <string name="onboarding_privacy_allow">Allow SMS access</string>
 
     <!-- SMS access blocked: Android will not show its prompt again, so the person is sent to Settings. -->
     <string name="onboarding_sms_blocked_title">Turn on SMS access in Settings</string>

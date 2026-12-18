@@ -91,16 +91,12 @@ private fun YourNameRoute(navController: NavController, entry: NavBackStackEntry
 @Composable
 private fun PrivacyPromiseRoute(navController: NavController) {
     val context = LocalContext.current
-    val viewModel = appViewModel { app -> SmsAccessViewModel(app.settings, app.clock) }
+    val viewModel = appViewModel { app -> SmsAccessViewModel(app.settings) }
     val askedBefore by viewModel.askedBefore.collectAsStateWithLifecycle()
     CollectEffects(viewModel.manualModeStored) { navController.finishOnboarding() }
     val requestSms = rememberSmsAccessRequest(askedBefore = askedBefore, onAnswered = viewModel::onAnswered) { result ->
         when (result) {
-            SmsAccessResult.Granted -> if (context.needsNotificationPrompt()) {
-                navController.navigate(NotificationPermission)
-            } else {
-                viewModel.startNotificationTracking()
-            }
+            SmsAccessResult.Granted -> navController.navigate(context.stepAfterSmsAccess())
             SmsAccessResult.Denied -> viewModel.useManualMode()
             SmsAccessResult.Blocked -> navController.navigate(SmsPermission)
         }
@@ -112,7 +108,7 @@ private fun PrivacyPromiseRoute(navController: NavController) {
 @Composable
 private fun SmsBlockedRoute(navController: NavController) {
     val context = LocalContext.current
-    val viewModel = appViewModel { app -> SmsAccessViewModel(app.settings, app.clock) }
+    val viewModel = appViewModel { app -> SmsAccessViewModel(app.settings) }
     CollectEffects(viewModel.manualModeStored) { navController.finishOnboarding() }
     LifecycleResumeEffect(Unit) {
         if (context.hasSmsAccess()) {
@@ -129,11 +125,11 @@ private fun SmsBlockedRoute(navController: NavController) {
  */
 @Composable
 private fun AllowNotificationsRoute(navController: NavController) {
-    val viewModel = appViewModel { app -> SmsAccessViewModel(app.settings, app.clock) }
-    CollectEffects(viewModel.manualModeStored) { navController.finishOnboarding() }
-    val finish = { viewModel.startNotificationTracking() }
-    val requestNotifications = rememberNotificationRequest(onAnswered = finish)
-    AllowNotificationsScreen(onAllow = requestNotifications, onNotNow = finish)
+    val toHowFarBack = {
+        navController.navigate(HowFarBack) { popUpTo<NotificationPermission> { inclusive = true } }
+    }
+    val requestNotifications = rememberNotificationRequest(onAnswered = toHowFarBack)
+    AllowNotificationsScreen(onAllow = requestNotifications, onNotNow = toHowFarBack)
 }
 
 /**
