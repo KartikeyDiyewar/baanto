@@ -22,7 +22,7 @@ internal object Instruments {
     private val CREDIT_CARD = Regex("credit\\s?card", RegexOption.IGNORE_CASE)
     private val DEBIT_CARD = Regex("debit\\s?card", RegexOption.IGNORE_CASE)
     private val ACCOUNT = Regex("\\b(?:a/c|acct|account|ac)(?![A-WYZa-wyz0-9])|खाते", RegexOption.IGNORE_CASE)
-    private val CARD = Regex("\\bcard\\b", RegexOption.IGNORE_CASE)
+    private val CARD = Regex("\\b(?:card|bobcard)\\b", RegexOption.IGNORE_CASE)
 
     /**
      * "CC" and "DC", short for credit and debit card, as printed just before the digits ("CC XX4521", "DC ending 1234").

@@ -62,7 +62,7 @@ object Banks {
         add(AXIS, "AXISBK", "AXISCC", "AXISBN", "AXISUP")
         add(KOTAK, "KOTAKB", "KOTAK", "KMBANK")
         add(PNB, "PNBSMS", "PNBBNK", "PUNBNK")
-        add(BOB, "BOBSMS", "BOBTXN", "BOBCRD", "BARODA")
+        add(BOB, "BOBSMS", "BOBTXN", "BOBCRD", "BARODA", "BOBCARD", "BOBFIN", "BOBCR", "BFSL")
         add(CANARA, "CANBNK", "CANARA")
         add(UNION, "UNIONB", "UBINDB", "UBISMS")
         add(IDFC, "IDFCFB", "IDFCBK")
@@ -112,7 +112,7 @@ object Banks {
         "Union\\s*Bank\\s*of\\s*India|Union\\s*Bank" to UNION,
         "Central\\s*Bank\\s*of\\s*India|CBoI" to CENTRAL,
         "Indian\\s*Overseas\\s*Bank|IOB" to IOB,
-        "Bank\\s*of\\s*Baroda|BOB" to BOB,
+        "Bank\\s*of\\s*Baroda|BOB\\s*Card|BOBCARD|BOB" to BOB,
         "Bank\\s*of\\s*India|BOI" to BOI,
         "Punjab\\s*National\\s*Bank|PNB" to PNB,
         "State\\s*Bank\\s*of\\s*India|State\\s*Bank|SBI" to SBI,

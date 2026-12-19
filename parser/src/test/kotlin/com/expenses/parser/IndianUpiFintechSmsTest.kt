@@ -43,4 +43,32 @@ class IndianUpiFintechSmsTest {
         val result = parser.parse(sms)
         assertTrue(result is ParseResult.Skipped)
     }
+
+    @Test fun bobCardThankYouForUsingParsesCleanly() {
+        val sms = SmsMessage(
+            sender = "JM-BOBCARD-S",
+            body = "Thank you for using your BOBCARD ending 4321 for INR 300.00 at SWIGGY on 19-12-2026. Avl Lmt INR 49,700.00.",
+            receivedAtMillis = 1_766_100_000_000L,
+        )
+        val result = parser.parse(sms)
+        check(result is ParseResult.Payment) { "Expected payment, got $result" }
+        assertEquals(Banks.BOB, result.payment.bank)
+        assertEquals(30_000L, result.payment.amountMinor)
+        assertEquals("4321", result.payment.instrumentLast4)
+        assertEquals(InstrumentType.CREDIT_CARD, result.payment.instrumentType)
+    }
+
+    @Test fun bobCardTrxnOfInrParsesCleanly() {
+        val sms = SmsMessage(
+            sender = "VM-BOBFIN-S",
+            body = "Trxn of INR 300.00 done on your BOB Card XX9876 at ZOMATO on 19/12/26. Avl Lmt: INR 24,500.",
+            receivedAtMillis = 1_766_100_100_000L,
+        )
+        val result = parser.parse(sms)
+        check(result is ParseResult.Payment) { "Expected payment, got $result" }
+        assertEquals(Banks.BOB, result.payment.bank)
+        assertEquals(30_000L, result.payment.amountMinor)
+        assertEquals("9876", result.payment.instrumentLast4)
+        assertEquals(InstrumentType.CREDIT_CARD, result.payment.instrumentType)
+    }
 }

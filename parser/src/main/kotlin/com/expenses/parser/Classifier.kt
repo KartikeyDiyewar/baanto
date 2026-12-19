@@ -235,6 +235,8 @@ internal object Classifier {
     private val DEBIT = rx(
         "\\b(?:debit(?:ed\\b|(?=\\s{0,2}(?:INR|Rs)\\b))|spent\\b|paid\\b|paying\\s+(?:Rs|INR)\\b|withdrawn\\b|withdrawal of\\b" +
             "|deducted\\b|has a debit\\b|purchase\\b|used for\\b|Dr\\.?\\s+from\\b|transferred to\\b|sent\\s+(?:Rs|INR)\\b" +
+            "|using\\s+(?:your\\s+)?[^\\n]{1,50}?\\b(?:card|bobcard)\\b[^\\n]{0,40}?\\bfor\\s+(?:Rs|INR)\\b" +
+            "|(?:txn|trxn|transaction)\\.?\\s+(?:of\\s+)?(?:Rs|INR)\\b" +
             "|(?<![^\\n])txn\\s+(?:Rs|INR)\\b)|डेबिट",
     )
     /** "Rs.500.00 sent to x@ybl": "sent" after the amount. Runs only when the text says "sent". */
