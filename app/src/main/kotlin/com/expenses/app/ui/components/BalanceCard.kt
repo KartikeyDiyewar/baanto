@@ -29,6 +29,7 @@ import com.expenses.app.ui.components.core.designLineHeight
 import com.expenses.app.ui.motion.FadeThroughContent
 import com.expenses.app.ui.theme.AppColors
 import com.expenses.app.ui.theme.AppTheme
+import com.expenses.app.ui.theme.Glass
 import com.expenses.app.ui.theme.Radius
 import com.expenses.app.ui.theme.Space
 
@@ -234,61 +235,61 @@ private class BalanceCardStyle(
 private fun BalanceCardTone.heroStyle(theme: AppColors): BalanceCardStyle = when (this) {
     BalanceCardTone.Positive -> if (theme.isDark) {
         BalanceCardStyle(
-            face = Color(0xFF0E291A),
-            faceBrush = Brush.linearGradient(listOf(Color(0xFF15472B), Color(0xFF0D2819), Color(0xFF08140E))),
-            edge = Color(0xFF061E10),
-            borderBrush = Brush.verticalGradient(listOf(theme.brandPrimary.copy(alpha = 0.72f), Color(0xFF1D3B2B))),
+            face = Glass.balancePositiveDarkFace,
+            faceBrush = Brush.linearGradient(listOf(Glass.balancePositiveDarkStart, Glass.balancePositiveDarkMid, Glass.balancePositiveDarkEnd)),
+            edge = Glass.balancePositiveDarkEdge,
+            borderBrush = Brush.verticalGradient(listOf(theme.brandPrimary.copy(alpha = 0.72f), Glass.balancePositiveDarkBorder)),
             glowColor = theme.brandPrimary,
-            labelColor = Color(0xFF69F09E),
+            labelColor = Glass.balancePositiveDarkLabel,
             amountColor = Color.White,
-            captionColor = Color(0xFFBFEAD0),
-            ringColor = Color(0xFF4BE885),
+            captionColor = Glass.balancePositiveDarkCaption,
+            ringColor = Glass.balancePositiveDarkRing,
         )
     } else {
         BalanceCardStyle(
-            face = Color(0xFF129E47),
-            faceBrush = Brush.linearGradient(listOf(Color(0xFF19BA57), Color(0xFF0E873D))),
-            edge = Color(0xFF095927),
-            borderBrush = Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.35f), Color(0xFF0B6E31))),
+            face = Glass.balancePositiveLightFace,
+            faceBrush = Brush.linearGradient(listOf(Glass.balancePositiveLightStart, Glass.balancePositiveLightEnd)),
+            edge = Glass.balancePositiveLightEdge,
+            borderBrush = Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.35f), Glass.balancePositiveLightBorder)),
             glowColor = Color.White,
-            labelColor = Color(0xFFD9FCE6),
+            labelColor = Glass.balancePositiveLightLabel,
             amountColor = Color.White,
-            captionColor = Color(0xFFEBFFF2),
+            captionColor = Glass.balancePositiveLightCaption,
             ringColor = Color.White,
         )
     }
     BalanceCardTone.Negative -> if (theme.isDark) {
         BalanceCardStyle(
-            face = Color(0xFF211018),
-            faceBrush = Brush.linearGradient(listOf(Color(0xFF381625), Color(0xFF1E0E16), Color(0xFF110A0E))),
-            edge = Color(0xFF1D0711),
-            borderBrush = Brush.verticalGradient(listOf(theme.accentPink.copy(alpha = 0.7f), Color(0xFF3B1B29))),
+            face = Glass.balanceNegativeDarkFace,
+            faceBrush = Brush.linearGradient(listOf(Glass.balanceNegativeDarkStart, Glass.balanceNegativeDarkMid, Glass.balanceNegativeDarkEnd)),
+            edge = Glass.balanceNegativeDarkEdge,
+            borderBrush = Brush.verticalGradient(listOf(theme.accentPink.copy(alpha = 0.7f), Glass.balanceNegativeDarkBorder)),
             glowColor = theme.accentPink,
-            labelColor = Color(0xFFFF9ECE),
+            labelColor = Glass.balanceNegativeDarkLabel,
             amountColor = Color.White,
-            captionColor = Color(0xFFF3C6DB),
-            ringColor = Color(0xFFFF8EC4),
+            captionColor = Glass.balanceNegativeDarkCaption,
+            ringColor = Glass.balanceNegativeDarkRing,
         )
     } else {
         BalanceCardStyle(
-            face = Color(0xFFCC3378),
-            faceBrush = Brush.linearGradient(listOf(Color(0xFFDE4389), Color(0xFFB02564))),
-            edge = Color(0xFF7D1644),
-            borderBrush = Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.3f), Color(0xFF8C1B4E))),
+            face = Glass.balanceNegativeLightFace,
+            faceBrush = Brush.linearGradient(listOf(Glass.balanceNegativeLightStart, Glass.balanceNegativeLightEnd)),
+            edge = Glass.balanceNegativeLightEdge,
+            borderBrush = Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.3f), Glass.balanceNegativeLightBorder)),
             glowColor = Color.White,
-            labelColor = Color(0xFFFFE0EF),
+            labelColor = Glass.balanceNegativeLightLabel,
             amountColor = Color.White,
-            captionColor = Color(0xFFFFEDF5),
+            captionColor = Glass.balanceNegativeLightCaption,
             ringColor = Color.White,
         )
     }
     BalanceCardTone.Neutral -> BalanceCardStyle(
         face = theme.bgSurfaceRaised,
         faceBrush = Brush.linearGradient(
-            if (theme.isDark) listOf(Color(0xFF182920), Color(0xFF0F1B15))
+            if (theme.isDark) listOf(Glass.balanceNeutralDarkStart, Glass.balanceNeutralDarkEnd)
             else listOf(theme.bgSurface, theme.bgSurfaceRaised),
         ),
-        edge = if (theme.isDark) Color(0xFF09120D) else theme.edgeNeutral,
+        edge = if (theme.isDark) Glass.balanceNeutralDarkEdge else theme.edgeNeutral,
         borderBrush = Brush.verticalGradient(listOf(theme.borderSubtle, theme.borderSubtle.copy(alpha = 0.55f))),
         glowColor = theme.brandPrimary,
         labelColor = theme.textSecondary,

@@ -43,7 +43,7 @@ val statsScreenPreviews: List<PreviewEntry> = listOf(
     statsEndPreview(
         "stats-export-saved-no-open",
         StatsSamples.exportSaved.copy(
-            exportMessage = StatsExportMessage.Saved("sumbuddy-2026-09-01-to-2026-11-27.csv", "content://media/external/downloads/43", true, canOpen = false),
+            exportMessage = StatsExportMessage.Saved("baanto-2026-09-01-to-2026-11-27.csv", "content://media/external/downloads/43", true, canOpen = false),
         ),
     ),
     statsEndPreview(

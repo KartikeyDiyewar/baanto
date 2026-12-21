@@ -32,9 +32,9 @@ class HttpUpdateSourceTest {
         // GitHub answers releases/latest/download/... with a 302 to its file host.
         server.enqueue(MockResponse().setResponseCode(302).setHeader("Location", server.url("/assets/latest.json")))
         server.enqueue(
-            MockResponse().setBody("""{"applicationId":"com.akhilux.xpense","versionCode":7,"versionName":"0.3.4","size":42,"notes":["Faster"]}"""),
+            MockResponse().setBody("""{"applicationId":"com.baanto.app","versionCode":7,"versionName":"0.3.4","size":42,"notes":["Faster"]}"""),
         )
-        assertEquals(Fetched.Ok(ReleaseInfo("com.akhilux.xpense", 7, "0.3.4", 42, listOf("Faster"))), source().latest())
+        assertEquals(Fetched.Ok(ReleaseInfo("com.baanto.app", 7, "0.3.4", 42, listOf("Faster"))), source().latest())
         assertEquals("/releases/latest/download/latest.json", server.takeRequest().path)
         val asset = server.takeRequest()
         assertEquals("/assets/latest.json", asset.path)
@@ -55,15 +55,18 @@ class HttpUpdateSourceTest {
     }
 
     @Test fun noServerIsOffline() = runTest {
-        val gone = HttpUpdateSource(OkHttpClient(), UpdateConfig("https://sumbuddy-update-test.invalid/releases", ""), Dispatchers.IO)
+        val goneServer = MockWebServer().apply { start() }
+        val goneUrl = goneServer.url("/releases").toString().trimEnd('/')
+        goneServer.shutdown()
+        val gone = HttpUpdateSource(OkHttpClient(), UpdateConfig(goneUrl, ""), Dispatchers.IO)
         assertEquals(Fetched.Offline, gone.latest())
     }
 
     @Test fun downloadsTheApkWithItsHashAndProgress() = runTest {
         val bytes = ByteArray(300_000) { (it % 251).toByte() }
-        server.enqueue(MockResponse().setResponseCode(302).setHeader("Location", server.url("/assets/sumbuddy.apk")))
+        server.enqueue(MockResponse().setResponseCode(302).setHeader("Location", server.url("/assets/baanto.apk")))
         server.enqueue(MockResponse().setBody(Buffer().write(bytes)))
-        val file = File(folder, "updates/sumbuddy-0.3.4.apk")
+        val file = File(folder, "updates/baanto-0.3.4.apk")
         val seen = mutableListOf<Pair<Long, Long>>()
 
         val got = source().download(file, expectedSize = 300_000, maxBytes = 600_000) { done, total -> seen += done to total }
@@ -73,12 +76,12 @@ class HttpUpdateSourceTest {
         assertEquals(0L to 300_000L, seen.first())
         assertEquals(300_000L to 300_000L, seen.last())
         assertTrue(seen.size > 2)
-        assertEquals("/releases/latest/download/sumbuddy.apk", server.takeRequest().path)
+        assertEquals("/releases/latest/download/baanto.apk", server.takeRequest().path)
     }
 
     @Test fun aDownloadTooBigOrCutShortLeavesNothing() = runTest {
         server.enqueue(MockResponse().setBody(Buffer().write(ByteArray(2_000))))
-        val file = File(folder, "updates/sumbuddy-0.3.4.apk")
+        val file = File(folder, "updates/baanto-0.3.4.apk")
         assertEquals(Fetched.Failed, source().download(file, expectedSize = 1_000, maxBytes = 1_500) { _, _ -> })
         assertFalse(file.exists())
 

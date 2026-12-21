@@ -71,9 +71,9 @@ private class FakeSource(
 class UpdateCheckerTest {
     private val folder: File = Files.createTempDirectory("update").toFile()
     private val cert = "11d2e03bb39f17d8545dd77c073bb2c6f63ca898c42cf42878155bec616f9a8b"
-    private val config = UpdateConfig("https://github.com/akhilux-design/sumbuddy/releases", cert)
-    private var app = InstalledApp("com.akhilux.xpense", 6, "0.3.3", setOf(cert), installer = "com.google.android.packageinstaller")
-    private val release = ReleaseInfo("com.akhilux.xpense", 7, "0.3.4", 9, listOf("Faster"))
+    private val config = UpdateConfig("https://github.com/asadkhan101998/baanto/releases", cert)
+    private var app = InstalledApp("com.baanto.app", 6, "0.3.3", setOf(cert), installer = "com.google.android.packageinstaller")
+    private val release = ReleaseInfo("com.baanto.app", 7, "0.3.4", 9, listOf("Faster"))
     private val clock = HandClock(Instant.parse("2026-11-27T03:42:00Z"))
     private val announced = mutableListOf<ReleaseInfo>()
 
@@ -208,7 +208,7 @@ class UpdateCheckerTest {
     @Test fun aReleaseThisAppCannotTakeIsUpToDate() = runTest {
         val store = backgroundScope.store()
         // A debug build reading a release of the release app id (or an older or equal version): nothing offered.
-        app = app.copy(packageName = "com.akhilux.xpense.debug")
+        app = app.copy(packageName = "com.baanto.app.debug")
         val source = FakeSource(latest = Fetched.Ok(release))
         val checker = checker(store, source)
         assertEquals(CheckResult.UpToDate, checker.checkIfDue())
@@ -220,8 +220,8 @@ class UpdateCheckerTest {
         val store = backgroundScope.store()
         val bytes = "the apk".toByteArray()
         val hash = MessageDigest.getInstance("SHA-256").digest(bytes).toHex()
-        val source = FakeSource(latest = Fetched.Ok(release), sums = Fetched.Ok("${"0".repeat(64)}  sumbuddy-0.3.4.apk\n$hash  sumbuddy.apk\n"), apk = bytes)
-        var facts = ArchiveFacts("com.akhilux.xpense", 7, setOf(cert))
+        val source = FakeSource(latest = Fetched.Ok(release), sums = Fetched.Ok("${"0".repeat(64)}  baanto-0.3.4.apk\n$hash  baanto.apk\n"), apk = bytes)
+        var facts = ArchiveFacts("com.baanto.app", 7, setOf(cert))
         val dir = File(folder, "updates")
         val downloader = UpdateDownloader(source, store, { app }, config, { facts }, dir, freeBytes = { Long.MAX_VALUE })
         val file = UpdateDownloader.fileFor(dir, release)
@@ -232,17 +232,17 @@ class UpdateCheckerTest {
         assertEquals(7, store.read().readyCode)
 
         // The file is not the one SHA256SUMS names: deleted, nothing kept.
-        source.sums = Fetched.Ok("${"f".repeat(64)}  sumbuddy.apk\n")
+        source.sums = Fetched.Ok("${"f".repeat(64)}  baanto.apk\n")
         assertEquals(DownloadOutcome.Problem(DownloadProblem.MISMATCH), downloader.run { _, _, _ -> })
         assertFalse(file.exists())
         assertEquals(0, store.read().readyCode)
 
         // The hash matches but the APK is another app's (or another version's): deleted too.
-        source.sums = Fetched.Ok("$hash  sumbuddy.apk\n")
-        facts = ArchiveFacts("com.akhilux.xpense.debug", 7, setOf(cert))
+        source.sums = Fetched.Ok("$hash  baanto.apk\n")
+        facts = ArchiveFacts("com.baanto.app.debug", 7, setOf(cert))
         assertEquals(DownloadOutcome.Problem(DownloadProblem.MISMATCH), downloader.run { _, _, _ -> })
         assertFalse(file.exists())
-        facts = ArchiveFacts("com.akhilux.xpense", 7, setOf("ab".repeat(32)))
+        facts = ArchiveFacts("com.baanto.app", 7, setOf("ab".repeat(32)))
         assertEquals(DownloadOutcome.Problem(DownloadProblem.MISMATCH), downloader.run { _, _, _ -> })
         assertFalse(file.exists())
     }
@@ -254,14 +254,14 @@ class UpdateCheckerTest {
         val downloader = UpdateDownloader(source, store, { app }, config, { null }, dir, freeBytes = { Long.MAX_VALUE })
         assertEquals(DownloadOutcome.Problem(DownloadProblem.OFFLINE), downloader.run { _, _, _ -> })
 
-        // No line for sumbuddy.apk in SHA256SUMS: nothing is downloaded.
+        // No line for baanto.apk in SHA256SUMS: nothing is downloaded.
         source.latest = Fetched.Ok(release)
         source.sums = Fetched.Ok("${"a".repeat(64)}  other.apk\n")
         assertEquals(DownloadOutcome.Problem(DownloadProblem.FAILED), downloader.run { _, _, _ -> })
         assertEquals(0, source.downloads)
 
         // No room for it.
-        source.sums = Fetched.Ok("${"a".repeat(64)}  sumbuddy.apk\n")
+        source.sums = Fetched.Ok("${"a".repeat(64)}  baanto.apk\n")
         val full = UpdateDownloader(source, store, { app }, config, { null }, dir, freeBytes = { 0L })
         assertEquals(DownloadOutcome.Problem(DownloadProblem.FAILED), full.run { _, _, _ -> })
         assertEquals(0, source.downloads)

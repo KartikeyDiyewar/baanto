@@ -6,6 +6,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
@@ -15,9 +17,15 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import com.expenses.app.R
 import com.expenses.app.ui.components.AppButton
+import com.expenses.app.ui.components.AppInput
+import com.expenses.app.ui.components.AppInputState
 import com.expenses.app.ui.components.ButtonSize
 import com.expenses.app.ui.components.ButtonStyle
 import com.expenses.app.ui.components.InfoRow
@@ -32,24 +40,10 @@ import com.expenses.app.ui.theme.Space
 
 /** Why the last sign-in did not work, shown in the note above the explanation. */
 enum class SignInProblem {
-    /** "Could not sign in" (design 02-sign-in-could-not-sign-in). */
     FAILED,
-
-    /** Debug builds only: no Google client id in this build. Not in the design. */
     NOT_CONFIGURED,
 }
 
-/**
- * What Sign in shows.
- *
- * @param problem the note about the last attempt, or null for none.
- * @param busy true while a sign-in runs; taps wait for it.
- * @param devSignIn true in debug builds, which offer "Dev sign-in" against the local server.
- * @param forJoin true when a friend's link opened Sign in (02-everyday/49): "Join a group", its reason and "You were
- * invited" in place of "Split with friends", its reason and "Groups and balances".
- * @param forFamily true from Set up Family or Family settings (06-family/08): "Share a family month", its reason,
- * "Family month" and the family's "Personal stays private".
- */
 @Immutable
 data class SignInUiState(
     val problem: SignInProblem? = null,
@@ -57,42 +51,55 @@ data class SignInUiState(
     val devSignIn: Boolean = false,
     val forJoin: Boolean = false,
     val forFamily: Boolean = false,
+    val email: String = "",
+    val password: String = "",
+    val passwordVisible: Boolean = false,
+    val creatingAccount: Boolean = false,
+    val emailInvalid: Boolean = false,
+    val passwordInvalid: Boolean = false,
+    val confirmEmail: Boolean = false,
+    val debugDetail: String? = null,
+    val errorCode: String? = null,
 )
 
-/** What the person does on Sign in. */
 sealed interface SignInEvent {
-    /** "Continue with Google". */
     data object ContinueWithGoogle : SignInEvent
-
-    /** "Not now", or Back. */
     data object NotNow : SignInEvent
-
-    /** Debug builds: "Dev sign-in" with [name], and the made-up Google picture when [withPicture] is true. */
     data class DevSignIn(val name: String, val withPicture: Boolean = false) : SignInEvent
+    data class EmailChanged(val email: String) : SignInEvent
+    data class PasswordChanged(val password: String) : SignInEvent
+    data object TogglePassword : SignInEvent
+    data object ToggleMode : SignInEvent
+    data object SubmitEmail : SignInEvent
 }
 
-/** Stroke of the "Could not sign in" note: red, so the state also reads from the alert icon and title. */
 private val ErrorNoteStroke = 1.5.dp
 
-/**
- * Sign in (design 01-onboarding/01-sign-in, and 02-sign-in-could-not-sign-in when [SignInUiState.problem] is set; for
- * a friend's link 02-everyday/49-join-group-sign-in-first when [SignInUiState.forJoin] is set; for the family
- * 06-family/08-sign-in-family when [SignInUiState.forFamily] is set). Asked only when
- * splitting first needs it: Groups, Split on a payment, You, a friend's link, or Welcome's "I already have an account".
- * Google's account sheet may also appear by itself when the screen opens; the button stays for phones without a
- * Google account.
- *
- * @param state what to show.
- * @param onEvent called with what the person did.
- * @param modifier layout changes from the caller.
- */
 @Composable
 fun SignInScreen(state: SignInUiState, onEvent: (SignInEvent) -> Unit, modifier: Modifier = Modifier) {
     OnboardingFrame(
         modifier = modifier,
-        topBar = { TopBar(title = stringResource(R.string.signin_title), onBack = { onEvent(SignInEvent.NotNow) }) },
+        topBar = {
+            TopBar(
+                title = stringResource(if (state.creatingAccount) R.string.signin_create_title else R.string.signin_title),
+                onBack = { onEvent(SignInEvent.NotNow) },
+            )
+        },
         footer = {
+            AppButton(
+                label = stringResource(if (state.creatingAccount) R.string.signin_create_account else R.string.signin_email_submit),
+                onClick = { onEvent(SignInEvent.SubmitEmail) },
+                modifier = Modifier.fillMaxWidth(),
+                enabled = !state.busy,
+            )
             GoogleButton(onClick = { onEvent(SignInEvent.ContinueWithGoogle) })
+            AppButton(
+                label = stringResource(if (state.creatingAccount) R.string.signin_have_account else R.string.signin_need_account),
+                onClick = { onEvent(SignInEvent.ToggleMode) },
+                modifier = Modifier.fillMaxWidth(),
+                style = ButtonStyle.Secondary,
+                size = ButtonSize.Medium,
+            )
             AppButton(
                 label = stringResource(R.string.signin_not_now),
                 onClick = { onEvent(SignInEvent.NotNow) },
@@ -110,8 +117,41 @@ fun SignInScreen(state: SignInUiState, onEvent: (SignInEvent) -> Unit, modifier:
         }
         OnboardingHeadline(text = stringResource(copy.headline))
         OnboardingBody(text = stringResource(copy.reason))
-        state.problem?.let { SignInErrorNote(it) }
-        // The first line says what is kept in the account; the second what stays private.
+        AppInput(
+            value = state.email,
+            onValueChange = { onEvent(SignInEvent.EmailChanged(it)) },
+            label = stringResource(R.string.signin_email_label),
+            modifier = Modifier.fillMaxWidth(),
+            helper = stringResource(R.string.signin_email_invalid),
+            state = if (state.emailInvalid) AppInputState.Error else AppInputState.Default,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Next),
+        )
+        AppInput(
+            value = state.password,
+            onValueChange = { onEvent(SignInEvent.PasswordChanged(it)) },
+            label = stringResource(R.string.signin_password_label),
+            modifier = Modifier.fillMaxWidth(),
+            helper = stringResource(R.string.signin_password_invalid),
+            state = if (state.passwordInvalid) AppInputState.Error else AppInputState.Default,
+            visualTransformation = if (state.passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
+            keyboardActions = KeyboardActions(onDone = { onEvent(SignInEvent.SubmitEmail) }),
+        )
+        AppButton(
+            label = stringResource(if (state.passwordVisible) R.string.signin_hide_password else R.string.signin_show_password),
+            onClick = { onEvent(SignInEvent.TogglePassword) },
+            modifier = Modifier.fillMaxWidth(),
+            style = ButtonStyle.Ghost,
+            size = ButtonSize.Medium,
+        )
+        if (state.confirmEmail) {
+            InfoRow(
+                title = stringResource(R.string.signin_confirm_title),
+                subtitle = stringResource(R.string.signin_confirm_body),
+                icon = AppIcon.Mail,
+            )
+        }
+        state.problem?.let { SignInErrorNote(it, state.errorCode, state.debugDetail) }
         when (copy) {
             SignInCopy.Groups -> InfoRow(
                 title = stringResource(R.string.signin_groups_title),
@@ -137,22 +177,17 @@ fun SignInScreen(state: SignInUiState, onEvent: (SignInEvent) -> Unit, modifier:
     }
 }
 
-/** Which reason for signing in the screen gives: splitting (01), a friend's link (49) or the family (06-family/08). */
 private enum class SignInCopy(@StringRes val headline: Int, @StringRes val reason: Int) {
     Groups(R.string.signin_headline, R.string.signin_reason),
     Join(R.string.signin_join_headline, R.string.signin_join_reason),
     Family(R.string.signin_family_headline, R.string.signin_family_reason),
 }
 
-/**
- * The design's `Error note`: an Info Row with the alert icon and the title "Could not sign in" inside a surface card
- * with a red outline. Announced to screen readers when it appears.
- */
 @Composable
-private fun SignInErrorNote(problem: SignInProblem) {
+private fun SignInErrorNote(problem: SignInProblem, errorCode: String?, debugDetail: String?) {
     val shape = RoundedCornerShape(Radius.lg)
     val (title, body) = when (problem) {
-        SignInProblem.FAILED -> R.string.signin_failed_title to R.string.signin_failed_body
+        SignInProblem.FAILED -> R.string.signin_failed_title to failedBody(errorCode)
         SignInProblem.NOT_CONFIGURED -> R.string.signin_not_configured_title to R.string.signin_not_configured_body
     }
     Column(
@@ -165,5 +200,21 @@ private fun SignInErrorNote(problem: SignInProblem) {
             .semantics { liveRegion = LiveRegionMode.Polite },
     ) {
         InfoRow(title = stringResource(title), subtitle = stringResource(body), icon = AppIcon.Alert)
+        if (!debugDetail.isNullOrBlank()) {
+            InfoRow(
+                title = stringResource(R.string.signin_debug_detail_title),
+                subtitle = debugDetail,
+                icon = AppIcon.Help,
+            )
+        }
     }
+}
+
+@StringRes
+private fun failedBody(code: String?): Int = when (code) {
+    "invalid_credentials", "invalid_grant" -> R.string.signin_failed_credentials
+    "user_already_exists", "email_exists" -> R.string.signin_failed_exists
+    "weak_password" -> R.string.signin_password_invalid
+    "offline" -> R.string.signin_failed_offline
+    else -> R.string.signin_failed_body
 }

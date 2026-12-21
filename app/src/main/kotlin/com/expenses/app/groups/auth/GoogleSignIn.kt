@@ -38,8 +38,11 @@ sealed interface GoogleResult {
     /** The person closed the sheet, or (for the automatic sheet) the phone has no account to offer. */
     data object Cancelled : GoogleResult
 
-    /** Credential Manager failed. Nothing about the error is kept. */
-    data object Failed : GoogleResult
+    /**
+     * Credential Manager failed. [detail] is the exception type and message, shown only in debug builds so a
+     * misconfigured client id is not swallowed into a generic network error.
+     */
+    data class Failed(val detail: String? = null) : GoogleResult
 }
 
 /** Gets a Google ID token for the app's web client id. [GoogleSignIn] is the real one; tests pass a fake. */
@@ -98,8 +101,8 @@ class GoogleSignIn(private val webClientId: String, private val credentials: Cre
     override val configured: Boolean get() = webClientId.isNotBlank()
 
     override suspend fun idToken(activity: Activity, nonce: String, auto: Boolean, autoSelect: Boolean): GoogleResult {
-        if (!configured) return GoogleResult.Failed
-        if (!auto) return ask(activity, GetSignInWithGoogleOption.Builder(webClientId).setNonce(nonce).build()) ?: GoogleResult.Failed
+        if (!configured) return GoogleResult.Failed("not_configured")
+        if (!auto) return ask(activity, GetSignInWithGoogleOption.Builder(webClientId).setNonce(nonce).build()) ?: GoogleResult.Failed("no_credential")
         // The same nonce for both: the server's nonce is good for 5 minutes and used up only by a sign-in.
         return ask(activity, googleIdOption(nonce, authorisedOnly = true, autoSelect = autoSelect))
             ?: ask(activity, googleIdOption(nonce, authorisedOnly = false, autoSelect = false))
@@ -132,16 +135,16 @@ class GoogleSignIn(private val webClientId: String, private val credentials: Cre
                 val picture = pictureClaim(google.idToken) ?: safePictureUrl(google.profilePictureUri?.toString())
                 GoogleResult.Token(google.idToken, picture)
             } else {
-                GoogleResult.Failed
+                GoogleResult.Failed("unexpected_credential")
             }
         } catch (_: GetCredentialCancellationException) {
             GoogleResult.Cancelled
         } catch (_: NoCredentialException) {
             null
-        } catch (_: GetCredentialException) {
-            GoogleResult.Failed
-        } catch (_: GoogleIdTokenParsingException) {
-            GoogleResult.Failed
+        } catch (e: GetCredentialException) {
+            GoogleResult.Failed("${e.javaClass.simpleName}: ${e.message}")
+        } catch (e: GoogleIdTokenParsingException) {
+            GoogleResult.Failed("${e.javaClass.simpleName}: ${e.message}")
         }
     }
 

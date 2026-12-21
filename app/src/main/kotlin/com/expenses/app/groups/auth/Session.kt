@@ -78,7 +78,12 @@ class TokenAuthenticator(private val session: SessionProvider) : Authenticator {
     override fun authenticate(route: Route?, response: Response): Request? {
         if (response.priorResponse != null) return null
         val code = errorCode(response.peekBody(MAX_ERROR_BODY).string())
-        if (code != "token_expired" && code != "unauthorized") return null
+        // Worker: token_expired / unauthorized. Supabase: any 401 on a signed-in call (JWT expired).
+        if (response.code == 401 && (code == null || code == "token_expired" || code == "unauthorized" || code == "PGRST301")) {
+            // refresh below
+        } else if (code != "token_expired" && code != "unauthorized") {
+            return null
+        }
         val rejected = response.request.header(AuthInterceptor.AUTHORIZATION)?.removePrefix("Bearer ")
         val fresh = when (val result = runBlocking { session.refreshAfterRejected(rejected) }) {
             is TokenResult.Valid -> result.token

@@ -250,7 +250,7 @@ class GroupsViewModel(
             try {
                 when (val result = signInWithGoogle(activity)) {
                     is SignInResult.Success -> if (result.isNew) effects.send(GroupsEffect.OpenSignInName)
-                    SignInResult.Failed, SignInResult.NotConfigured -> effects.send(GroupsEffect.OpenSignIn)
+                    is SignInResult.Failed, SignInResult.NotConfigured, SignInResult.ConfirmEmail -> effects.send(GroupsEffect.OpenSignIn)
                     SignInResult.Cancelled -> Unit
                 }
             } finally {

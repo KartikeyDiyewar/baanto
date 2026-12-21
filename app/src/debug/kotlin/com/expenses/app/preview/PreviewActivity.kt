@@ -32,7 +32,7 @@ import com.expenses.app.ui.theme.NoHaptics
 /**
  * Debug-only screen that shows one registered preview.
  *
- *     adb shell am start -S -n com.akhilux.xpense.debug/com.expenses.app.preview.PreviewActivity \
+ *     adb shell am start -S -n com.baanto.app.debug/com.expenses.app.preview.PreviewActivity \
  *         --es name home --ez dark true
  *
  * Debug builds have the app id `app.applicationId` plus ".debug". Without a name it lists every preview.

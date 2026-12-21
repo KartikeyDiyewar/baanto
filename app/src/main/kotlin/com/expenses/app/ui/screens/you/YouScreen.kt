@@ -133,6 +133,12 @@ fun YouScreen(
                 icon = AppIcon.Receipt,
                 onClick = { onEvent(YouEvent.OpenSourceCode) },
             )
+            InfoRow(
+                title = stringResource(R.string.you_privacy_policy_title),
+                subtitle = stringResource(R.string.you_privacy_policy_body),
+                icon = AppIcon.Lock,
+                onClick = { onEvent(YouEvent.OpenPrivacyPolicy) },
+            )
         }
         SectionLabel(text = stringResource(R.string.you_section_family))
         SurfaceCard {

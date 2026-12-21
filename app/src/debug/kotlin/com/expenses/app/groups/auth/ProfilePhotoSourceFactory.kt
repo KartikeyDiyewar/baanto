@@ -13,7 +13,7 @@ import okhttp3.OkHttpClient
  * picture can be tried without Google (v0.3.3, 07). The `.invalid` name never resolves: [profilePhotoSource] draws the
  * picture itself and nothing is fetched.
  */
-const val DEV_PICTURE_URL: String = "https://sumbuddy-dev-picture.invalid/portrait=s96-c"
+const val DEV_PICTURE_URL: String = "https://baanto-dev-picture.invalid/portrait=s96-c"
 
 /**
  * Debug builds: the profile picture from Google's address, as in release builds, except [DEV_PICTURE_URL], which is

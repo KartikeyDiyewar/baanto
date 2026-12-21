@@ -93,7 +93,7 @@ If the owner commits the scaffold first, nothing here changes: the copies are st
 - Copy comes from the design JSON (`design/spec/screens/...json`, the `text` values). Where the design has no copy,
   write plain short sentences, put a `<!-- Not in the design: ... -->` comment on the string, and list it in your
   report. Strings go only in your own `strings_<area>.xml`.
-- The app's name appears only in `strings.xml` (`app_name`). Copy that names the app ("Not on SumBuddy", "Get SumBuddy")
+- The app's name appears only in `strings.xml` (`app_name`). Copy that names the app ("Not on Baanto", "Get Baanto")
   takes it as a `%s` argument.
 - SMS text never leaves the phone and is never logged. Tokens, ids, names and amounts are never logged either.
 - Plus, Family (`06-family`), Splitwise import (`02-everyday/28` to `31`) and the card bill view
@@ -281,7 +281,7 @@ splits, the Splits filter, split rows).
    `SignIn()` (it shows the error state and, in debug builds, Dev sign-in); Cancelled stays.
 4. "+ New" and "New group" open `NewGroup()`. Leave "Coming from Splitwise?" as it is (Splitwise is out of scope).
 5. New group (26): name (`GroupText.MAX_GROUP_NAME`), "Add friends" switches over `groups.observeKnownPeople()`
-   ("On SumBuddy" / "Not on SumBuddy · gets a WhatsApp link", app name from `app_name`), people prefilled from
+   ("On Baanto" / "Not on Baanto · gets a WhatsApp link", app name from `app_name`), people prefilled from
    `NewGroup.peopleKeys`, the info row, "Create group" → `groups.createGroup`. After the people, the "Add someone" /
    "By name and phone number" Setting Row of 25 (plus icon) opens `AddFriend()`; the friend who comes back under
    `ADDED_FRIEND_KEY` is added to the list, switched on. With nobody known yet, the list is just that row. 26 has no
@@ -377,7 +377,7 @@ in" once.
    `deleteGroupExpense`, and the row is forgotten. Hide Try again for 403, 413 and 422 codes. Other kinds are not
    shown (not designed).
 7. Group settings (25, 45): name input (rename with `groups.renameGroup` when it changed and the person leaves the
-   field or the screen); People: "You", app users "On SumBuddy", friends "Not on SumBuddy" or "Not on SumBuddy · link sent"
+   field or the screen); People: "You", app users "On Baanto", friends "Not on Baanto" or "Not on Baanto · link sent"
    (`observeLinkedMembers`); the owner's row carries Tag Tone=Brand "Owner" where Choose people has its switch
    (`detail.ownerMemberId`); "Add someone" → `AddFriend(groupId)`. A direct split shows no name, no Add someone and
    no Delete.
@@ -437,7 +437,7 @@ automatic split).
 2. `SplitTyped(draft)` from Add expense (15): you define the draft JSON (amount, what for, category, date, who paid,
    paid with). Same screen; `groups.addGroupExpense`.
 3. Choose people (12, 48): search by name or phone; Groups and Friends switch rows (`observeGroups`,
-   `observeKnownPeople`, "On SumBuddy" / "Gets a WhatsApp link"); one group → `CHOSEN_SPLIT_GROUP_KEY`; one friend →
+   `observeKnownPeople`, "On Baanto" / "Gets a WhatsApp link"); one group → `CHOSEN_SPLIT_GROUP_KEY`; one friend →
    `groups.directGroupWith(person)` then the key; several friends → the 48 info row and "Make a group" →
    `NewGroup.with(keys)`; the group id that comes back under `CREATED_GROUP_KEY` is handed on as the choice. At the end
    of Friends, the "Add someone" / "By name and phone number" Setting Row of 25 opens `AddFriend()`; the friend who
@@ -667,7 +667,7 @@ headline takes 2 lines at 360dp; `PayeeWordingTest` cases from real samples.
 8. The Remind link is the real one (`LINK_HOST`, a real token).
 9. Not built: the SMS UPI ID suggestion, what Automatic reminders promise (the switch stays as it is), any label for
    repayments set to IGNORED, reminding a friend without the app who is not the one owing most.
-10. "Not on SumBuddy" and the sheet title use `app_name`.
+10. "Not on Baanto" and the sheet title use `app_name`.
 11. Group settings is reached from a Setting Row at the end of the Group page body (not a new top bar icon).
 12. Adding someone new: New group and Choose people reuse 25's "Add someone" Setting Row, so a first-time user can
     make a first group and a first split.

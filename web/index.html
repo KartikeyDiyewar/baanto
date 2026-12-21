@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Baanto</title>
+  <style>
+    :root { color-scheme: dark light; font-family: system-ui, sans-serif; }
+    body { margin: 0; background: #09110D; color: #fff; }
+    main { max-width: 28rem; margin: 0 auto; padding: 2rem 1.25rem; }
+    h1 { font-size: 1.75rem; }
+    p { line-height: 1.5; color: #A5BAAF; font-size: 1rem; }
+    a { color: #4BE885; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Baanto</h1>
+    <p id="status">Opening this pay link…</p>
+    <p>SMS stay on the phone. This page only shows what a friend chose to share.</p>
+    <p><a href="https://github.com/asadkhan101998/baanto/releases/latest/download/baanto.apk">Get Baanto</a></p>
+  </main>
+  <script>
+    const SUPABASE_URL = "https://xkhwlmkabjqmlsmpejhp.supabase.co";
+    const PUBLISHABLE_KEY = "sb_publishable_RWF3C0ryF637qnS_FXXuPQ_kEHCg-g_";
+    const status = document.getElementById("status");
+    const token = location.pathname.split("/").filter(Boolean).pop();
+    if (!token || token === "index.html") {
+      status.textContent = "This link is incomplete.";
+    } else {
+      fetch(SUPABASE_URL + "/rest/v1/rpc/public_link", {
+        method: "POST",
+        headers: {
+          apikey: PUBLISHABLE_KEY,
+          Authorization: "Bearer " + PUBLISHABLE_KEY,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ p_token: token }),
+      }).then(async (res) => {
+        const data = await res.json();
+        if (!data) { status.textContent = "This link no longer works."; return; }
+        if (data.family) {
+          status.textContent = data.senderName + " invited you to " + data.familyName + " on Baanto.";
+          return;
+        }
+        status.textContent = (data.senderName || "A friend") + " shared a Baanto group" +
+          (data.groupName ? " (" + data.groupName + ")" : "") + ".";
+      }).catch(() => { status.textContent = "Could not load this link. Try again."; });
+    }
+  </script>
+</body>
+</html>

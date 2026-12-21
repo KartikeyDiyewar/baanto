@@ -24,7 +24,7 @@ import org.robolectric.annotation.Config
 class UpdateNotificationsTest {
     private val app: Application = RuntimeEnvironment.getApplication()
     private val manager = shadowOf(app.getSystemService(NotificationManager::class.java))
-    private val release = ReleaseInfo("com.akhilux.xpense", 7, "0.3.4", 4_200_000, listOf("Faster"))
+    private val release = ReleaseInfo("com.baanto.app", 7, "0.3.4", 4_200_000, listOf("Faster"))
     private val id = UpdateNotifications.NOTIFICATION_ID
 
     @Before fun allowNotifications() = shadowOf(app).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
