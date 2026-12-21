@@ -59,7 +59,11 @@ Nothing from the SMS inbox leaves the phone. Only expense entries the user choos
   in whole rupees ("₹", "Rs", commas and paise ignored); with several words, every word must be found. The line under
   the chips counts the matches and adds what they count for the person, as the month counts it (money in, card bill
   payments and ignored ones add nothing; with nothing counted the total is left out). Back closes search. Search
-  reads the newest 10,000 payments.
+  reads every stored payment, and also matches the account or instrument.
+- **Activity filters and history.** Activity lists the whole stored history in pages of 50, with Load more. Date
+  chips are All time, This month, Last month, Last 3 months and Custom. Filters cover category, account or
+  instrument, money out or in, amount and sort. The tiles count the chosen range and filters. Waiting imported
+  payments offer Review; SMS tracking offers Scan older SMS.
 - **Change the others too** (0.3.3). After the person changes the category of a payment on Expense detail (on Choose
   category, or with Save changes), older payments of their own to the same payee that are in another category are
   offered the new one: "5 older payments to Apollo Pharmacy are still in Other." with "Move all 5 to Medical" or

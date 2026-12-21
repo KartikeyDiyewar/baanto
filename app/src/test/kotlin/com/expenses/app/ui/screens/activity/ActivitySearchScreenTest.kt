@@ -10,6 +10,7 @@ import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import com.expenses.app.ui.theme.AppTheme
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -57,8 +58,8 @@ class ActivitySearchScreenTest {
     @Test fun nothingFoundNamesTheChipAndClearsTheSearch() {
         show(ActivitySamples.searchNothingFound)
         compose.onNodeWithText("No payments match").assertIsDisplayed()
-        compose.onNodeWithText("Nothing in All matches \"Zomato\". Try a payee, a note, a category or an amount.").assertExists()
-        compose.onNodeWithText("Clear search").performClick()
+        compose.onNodeWithText("Nothing in All matches \"Zomato\". Try a payee, a note, a category, an amount or an account.").assertExists()
+        compose.onNodeWithText("Clear search").performScrollTo().performClick()
         assertEquals(listOf<ActivityEvent>(ActivityEvent.SearchCleared), events)
     }
 }

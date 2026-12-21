@@ -15,6 +15,7 @@ object ActivitySamples {
         month = november,
         spentPaise = 1_824_000,
         fromSplitsPaise = 576_000,
+        range = ActivityDateRange.of(ActivityDatePreset.THIS_MONTH, LocalDate.of(2026, 11, 16)),
         content = ActivityContent.Days(
             selectedFilter = ActivityFilter.All,
             days = listOf(

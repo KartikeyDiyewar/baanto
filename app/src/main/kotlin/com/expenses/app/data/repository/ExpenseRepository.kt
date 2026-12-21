@@ -3,8 +3,11 @@ package com.expenses.app.data.repository
 import com.expenses.app.data.category.Category
 import com.expenses.app.data.category.CategoryChoice
 import com.expenses.app.data.category.CategoryGuesser
+import com.expenses.app.data.db.ActivityListSql
 import com.expenses.app.data.db.CategoryRuleDao
 import com.expenses.app.data.db.ExpenseDao
+import com.expenses.app.data.model.ActivityListQuery
+import com.expenses.app.data.model.ActivityListTotals
 import com.expenses.app.data.model.CategoryRule
 import com.expenses.app.data.model.CategoryTotal
 import com.expenses.app.data.model.DayExpenses
@@ -127,6 +130,21 @@ class ExpenseRepository(
 
     /** The newest [limit] ADDED expenses, debits and credits. */
     fun observeLatest(limit: Int): Flow<List<ExpenseWithAccount>> = expenses.observeLatest(limit)
+
+    /**
+     * Activity's list: payments that match [query]'s filters, search and sort, at most [ActivityListQuery.limit]
+     * of them. Search reads the whole stored history, never a newest-N slice, and never the SMS text.
+     */
+    fun observeActivity(query: ActivityListQuery): Flow<List<ExpenseWithAccount>> =
+        expenses.observeActivity(ActivityListSql.list(query))
+
+    /** How many payments match [query], ignoring its limit: whether Activity has more to load. */
+    fun observeActivityCount(query: ActivityListQuery): Flow<Int> =
+        expenses.observeActivityCount(ActivityListSql.count(query.copy(limit = ActivityListQuery.NO_LIMIT)))
+
+    /** Counted spending of the payments that match [query], for Activity's tiles. */
+    fun observeActivityTotals(query: ActivityListQuery): Flow<ActivityListTotals> =
+        expenses.observeActivityTotals(ActivityListSql.totals(query.copy(limit = ActivityListQuery.NO_LIMIT)))
 
     /**
      * Every expense of account [accountId] that happened from [from] (included) to [to] (excluded), oldest first, of

@@ -6,6 +6,10 @@
 
     <!-- %1$s is the short month name, for example Nov. Shown in capitals. -->
     <string name="activity_stat_spent">Spent in %1$s</string>
+    <string name="activity_stat_spent_all">Spent</string>
+    <string name="activity_stat_spent_3">Spent in 3 months</string>
+    <!-- %1$s is the first day, %2$s the last day. -->
+    <string name="activity_stat_spent_range">Spent %1$s – %2$s</string>
     <string name="activity_stat_from_splits">From splits</string>
 
     <string name="activity_filter_all">All</string>
@@ -60,7 +64,7 @@
     <!-- Label of the Search field that takes the tiles' place (72). -->
     <string name="activity_search_label">Search</string>
     <!-- Hint in the Search field while it is empty (not drawn). -->
-    <string name="activity_search_hint">Payee, note, category or amount</string>
+    <string name="activity_search_hint">Payee, note, category, amount or account</string>
     <!-- Under the chips while searching (72): how many payments match. -->
     <plurals name="activity_search_count">
         <item quantity="one">%1$d expense matches</item>
@@ -70,7 +74,7 @@
     <string name="activity_search_count_total">%1$s · %2$s in all</string>
     <!-- Nothing matches (74). In the body %1$s is the chosen chip, for example All, %2$s what was typed. -->
     <string name="activity_search_empty_title">No payments match</string>
-    <string name="activity_search_empty_body">Nothing in %1$s matches \"%2$s\". Try a payee, a note, a category or an amount.</string>
+    <string name="activity_search_empty_body">Nothing in %1$s matches \"%2$s\". Try a payee, a note, a category, an amount or an account.</string>
     <string name="activity_search_clear">Clear search</string>
 
     <!-- What tapping a month tile does, for screen readers. -->
@@ -79,4 +83,46 @@
     <string name="activity_empty_title">Nothing here yet</string>
     <string name="activity_empty_body">Payments you add or split are listed here, newest first.</string>
     <string name="activity_empty_action">Add one by hand</string>
+
+    <string name="activity_range_all">All time</string>
+    <string name="activity_range_this_month">This month</string>
+    <string name="activity_range_last_month">Last month</string>
+    <string name="activity_range_last_3">Last 3 months</string>
+    <string name="activity_range_custom">Custom</string>
+
+    <string name="activity_filters">Filters</string>
+    <string name="activity_filters_count">Filters · %1$d</string>
+    <string name="activity_filters_title">Filters</string>
+    <string name="activity_filters_apply">Show payments</string>
+    <string name="activity_filters_clear">Clear filters</string>
+    <string name="activity_filter_any">Any</string>
+    <string name="activity_filter_category">Category</string>
+    <string name="activity_filter_account">Account</string>
+    <string name="activity_filter_direction">Type</string>
+    <string name="activity_filter_amount">Amount</string>
+    <string name="activity_filter_sort">Sort</string>
+    <string name="activity_amount_min">Lowest amount</string>
+    <string name="activity_amount_max">Highest amount</string>
+    <string name="activity_direction_all">All</string>
+    <string name="activity_direction_debit">Money out</string>
+    <string name="activity_direction_credit">Money in</string>
+    <string name="activity_sort_newest">Newest first</string>
+    <string name="activity_sort_oldest">Oldest first</string>
+    <string name="activity_sort_highest">Highest amount</string>
+    <string name="activity_sort_lowest">Lowest amount</string>
+    <string name="activity_load_more">Load more</string>
+
+    <string name="activity_dates_title">Choose dates</string>
+    <string name="activity_dates_from">From</string>
+    <string name="activity_dates_to">To</string>
+    <string name="activity_dates_show">Show</string>
+    <string name="activity_dates_cancel">Cancel</string>
+    <string name="activity_dates_wrong_order">The last day is before the first day.</string>
+
+    <string name="activity_waiting_title">%1$d payments waiting</string>
+    <string name="activity_waiting_body">Imported payments still need Add, Split or Ignore.</string>
+    <string name="activity_waiting_action">Review</string>
+    <string name="activity_older_title">Looking for older payments?</string>
+    <string name="activity_older_body">Scan SMS from before the day tracking started.</string>
+    <string name="activity_older_action">Scan older SMS</string>
 </resources>

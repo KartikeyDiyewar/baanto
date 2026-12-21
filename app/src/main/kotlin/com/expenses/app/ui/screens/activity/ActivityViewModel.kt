@@ -3,6 +3,11 @@ package com.expenses.app.ui.screens.activity
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.expenses.app.data.category.Category
+import com.expenses.app.data.category.CustomCategory
+import com.expenses.app.data.model.Account
+import com.expenses.app.data.model.ActivityListQuery
+import com.expenses.app.data.model.ActivityListSort
+import com.expenses.app.data.model.ActivityListTotals
 import com.expenses.app.data.model.Expense
 import com.expenses.app.data.model.ExpenseScope
 import com.expenses.app.data.model.ExpenseStatus
@@ -11,13 +16,14 @@ import com.expenses.app.data.model.payee
 import com.expenses.app.data.model.ReviewItem
 import com.expenses.app.data.repository.ExpenseRepository
 import com.expenses.app.data.repository.ReviewRepository
+import com.expenses.app.data.settings.TrackingMode
 import com.expenses.app.groups.data.SplitLabel
 import com.expenses.app.lend.LendLabel
 import com.expenses.app.ui.icons.AppIcon
 import com.expenses.app.ui.time.minuteTicks
-import com.expenses.app.ui.time.months
 import com.expenses.parser.Direction
 import java.time.Clock
+import java.time.Instant
 import java.time.LocalDate
 import java.time.YearMonth
 import kotlinx.coroutines.CoroutineDispatcher
@@ -35,153 +41,238 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 
 /**
- * Holds the Activity tab: this month's spending and every added payment (debits and credits) grouped by day, with
- * the open Needs review messages among them under All.
+ * Holds the Activity tab: spending for the chosen range, every matching payment grouped by day, and filters for
+ * date, category, account, direction, amount and sort. The list pages through the whole stored history.
  *
- * "From splits" is the part of the month's spending that comes from split payments: the person's counted share of
- * the month's rows linked to a group expense. A row whose group expense is in [splitLabels] reads as a split ("Food ·
- * your share of ₹450", the group's name under the amount), and the Splits filter lists exactly those rows. Ignored
- * payments are listed only under the Ignored filter.
- *
- * Search (v0.3.3 suggestion 2) narrows the list of the chosen filter to the payments that match what is typed
- * ([ActivitySearchQuery]: payee, note, category or amount) and says how many match and what they count for the person.
- * While it is open the list reads up to [SEARCH_LIMIT] payments instead of [LIST_LIMIT], so older ones are found too.
- *
- * @param expenses the expenses.
- * @param reviews the Needs review messages.
- * @param clock gives today and the time zone that decides days and the month.
- * @param splitLabels what each split payment is part of (`GroupsRepository.observeSplitLabels()`); empty when the
- * person splits nothing.
- * @param categoryName the name of a built-in category as the person reads it ("Food"), which search matches.
- * @param compute where the list is worked out: off the main thread, as a search reads many payments at each key.
- * @param lendLabels what lending says about each payment (`LendRepository.observePaymentLabels`). Payments marked as
- * lent (design/spec/screens/02-everyday 274) are listed under All and Me as "Lent to Priya · UPI", never under Family,
- * Splits or Ignored, and count for nothing; search finds them by the friend's name and the loan's note too (A 21).
+ * Search matches payee, note, category, amount and account or instrument across the full Room database, never the
+ * SMS text, and combines with the active filters.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class ActivityViewModel(
-    expenses: ExpenseRepository,
+    private val expenses: ExpenseRepository,
     reviews: ReviewRepository,
     private val clock: Clock,
     splitLabels: Flow<Map<String, SplitLabel>> = flowOf(emptyMap()),
     categoryName: (Category) -> String = { it.name },
     compute: CoroutineDispatcher = Dispatchers.Default,
     lendLabels: Flow<Map<Long, LendLabel>> = flowOf(emptyMap()),
+    accounts: Flow<List<Account>> = flowOf(emptyList()),
+    customCategories: Flow<List<CustomCategory>> = flowOf(emptyList()),
+    trackingStartAt: Flow<Instant?> = flowOf(null),
+    trackingMode: Flow<TrackingMode?> = flowOf(null),
 ) : ViewModel() {
     private val filter = MutableStateFlow(ActivityFilter.All)
-
-    /** What is typed in the Search field, or null while search is closed. */
+    private val range = MutableStateFlow(ActivityDateRange.allTime())
+    private val extra = MutableStateFlow(ActivityExtraFilters())
     private val search = MutableStateFlow<String?>(null)
+    private val limit = MutableStateFlow(PAGE_SIZE)
+    private val sheet = MutableStateFlow<ActivitySheet?>(null)
 
-    /** The built-in categories' names, read once. */
     private val categoryNames: Map<Category, String> = Category.entries.associateWith(categoryName)
 
-    /** "Now", every minute, so the month and the day labels stay right while the tab stays open. */
     private val now = minuteTicks(clock).shareIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), 1)
 
-    /** The current month with its spending and the part of it from splits, read again when the month changes. */
-    private val month: Flow<MonthNumbers> = now.months(clock).flatMapLatest { month ->
-        combine(expenses.observeMonthTotal(month), expenses.observeMonth(month)) { spent, added ->
-            MonthNumbers(month, spent, added.sumOf { it.expense.splitShare() })
+    private val todayFlow = now.map { it.atZone(clock.zone).toLocalDate() }.distinctUntilChanged()
+
+    private val searchOpen = search.map { it != null }.distinctUntilChanged()
+
+    private val queryFlow = combine(filter, range, extra, searchOpen, limit) { selected, dates, filters, searching, page ->
+        QueryChoice(selected, dates, filters, if (searching) "" else null, page)
+    }.combine(todayFlow) { choice, today -> choice to choice.toQuery(today, categoryNames, clock.zone) }
+
+    private val lists = queryFlow.flatMapLatest { (queryChoice, query) ->
+        val choice = Choice(queryChoice.selected, queryChoice.range, queryChoice.extra, queryChoice.typed, null, queryChoice.limit)
+        val searching = queryChoice.typed != null
+        val read = if (searching) query.copy(limit = ActivityListQuery.NO_LIMIT) else query
+        val labels = combine(splitLabels, lendLabels) { split, lend -> split to lend }
+        combine(
+            expenses.observeActivity(read),
+            expenses.observeActivityCount(read),
+            expenses.observeActivityTotals(query.copy(limit = ActivityListQuery.NO_LIMIT)),
+            reviews.observeOpen(),
+            labels,
+        ) { rows, count, totals, openReviews, (split, lend) ->
+            Lists(rows, count, totals, openReviews, split, lend, choice)
         }
     }
 
-    private val header = combine(now, month) { instant, numbers -> instant to numbers }
-
-    /** How many payments the list reads: more while searching, so older ones are found too. */
-    private val limit = search.map { if (it != null) SEARCH_LIMIT else LIST_LIMIT }.distinctUntilChanged()
-
-    private val lists = limit.flatMapLatest { limit ->
-        val lent = combine(expenses.observeLatestLent(limit), lendLabels) { rows, labels -> rows to labels }
-        combine(
-            expenses.observeLatest(limit),
-            expenses.observeIgnored(limit),
-            reviews.observeOpen(),
-            splitLabels,
-            lent,
-        ) { added, ignored, openReviews, labels, (lentRows, lend) -> Lists(added, ignored, openReviews, labels, lentRows, lend) }
+    private val extras = combine(accounts, customCategories, expenses.observeWaiting(), expenses.observeFirstAddedDay()) {
+            accountList, cats, waiting, firstDay ->
+        ExtraReads(accountList, cats, waiting.size, firstDay)
+    }.combine(combine(trackingStartAt, trackingMode) { start, mode -> start to mode }) { extraReads, (start, mode) ->
+        extraReads.copy(canScanOlder = mode == TrackingMode.SMS && start != null)
     }
 
-    private val choices = combine(filter, search) { selected, typed -> selected to typed }
-
-    /** The tab without the Search field's text: worked out on [compute], as a search reads many payments at each key. */
-    private val shown: Flow<Shown> = combine(header, lists, choices) { (instant, numbers), read, (selected, typed) ->
+    private val shown: Flow<Shown> = combine(todayFlow, lists, extras, search) { today, read, extraReads, typed ->
+        val choice = read.choice.copy(typed = typed)
         val query = typed?.let(ActivitySearchQuery::parse)
-        val (content, found) = content(read, selected, instant.atZone(clock.zone).toLocalDate(), query)
-        Shown(numbers, content, found)
+        val (content, found, hasMore) = content(read, choice, today, query)
+        Shown(today, read.totals, content, found, hasMore, extraReads, choice)
     }.flowOn(compute)
 
-    /**
-     * What the tab shows; null until the first read from the database. The Search field's text comes straight from
-     * what was typed, not through [shown], so the field never shows an older text while the list is worked out (the
-     * matches follow a moment later).
-     */
-    val state: StateFlow<ActivityUiState?> = combine(shown, search) { tab, typed ->
+    val state: StateFlow<ActivityUiState?> = combine(shown, search, sheet) { tab, typed, open ->
         ActivityUiState(
-            month = tab.numbers.month,
-            spentPaise = tab.numbers.spentPaise,
-            fromSplitsPaise = tab.numbers.fromSplitsPaise,
+            month = YearMonth.from(tab.today),
+            spentPaise = tab.totals.spentPaise,
+            fromSplitsPaise = tab.totals.fromSplitsPaise,
             content = tab.content,
             search = typed?.let { ActivitySearch(query = it, found = tab.found.takeIf { _ -> it.isNotBlank() }) },
+            range = range.value,
+            filters = extra.value,
+            sheet = open,
+            hasMore = tab.hasMore,
+            waitingCount = tab.extras.waitingCount,
+            canScanOlder = tab.extras.canScanOlder,
+            accounts = tab.extras.accounts,
+            customCategories = tab.extras.customCategories,
+            today = tab.today,
+            earliest = tab.extras.firstDay,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), null)
 
-    /** Handles the events that change what the tab shows. Navigation events are handled by the caller. */
     fun onEvent(event: ActivityEvent) {
         when (event) {
-            is ActivityEvent.FilterSelected -> filter.value = event.filter
-            ActivityEvent.SearchClicked -> if (search.value == null) search.value = ""
-            is ActivityEvent.SearchChanged -> if (search.value != null) search.value = event.query
-            ActivityEvent.SearchCleared -> if (search.value != null) search.value = ""
-            ActivityEvent.SearchClosed -> search.value = null
+            is ActivityEvent.FilterSelected -> {
+                filter.value = event.filter
+                resetPage()
+            }
+            ActivityEvent.SearchClicked -> if (search.value == null) {
+                search.value = ""
+                resetPage()
+            }
+            is ActivityEvent.SearchChanged -> if (search.value != null) {
+                search.value = event.query
+                resetPage()
+            }
+            ActivityEvent.SearchCleared -> if (search.value != null) {
+                search.value = ""
+                resetPage()
+            }
+            ActivityEvent.SearchClosed -> {
+                search.value = null
+                resetPage()
+            }
+            is ActivityEvent.RangeSelected -> selectRange(event.preset)
+            ActivityEvent.OpenFilters -> sheet.value = ActivitySheet.Filters(extra.value)
+            ActivityEvent.CloseSheet -> sheet.value = null
+            is ActivityEvent.ApplyFilters -> {
+                extra.value = event.filters
+                sheet.value = null
+                resetPage()
+            }
+            ActivityEvent.ClearFilters -> {
+                extra.value = ActivityExtraFilters()
+                range.value = ActivityDateRange.allTime()
+                sheet.value = null
+                resetPage()
+            }
+            ActivityEvent.LoadMore -> limit.update { it + PAGE_SIZE }
+            is ActivityEvent.FromPicked -> updateDates { it.copy(from = event.date, wrongOrder = false) }
+            is ActivityEvent.ToPicked -> updateDates { it.copy(to = event.date, wrongOrder = false) }
+            ActivityEvent.ShowDates -> showDates()
             ActivityEvent.AddClicked, ActivityEvent.AddByHandClicked, ActivityEvent.MonthClicked,
-            is ActivityEvent.ItemClicked,
+            is ActivityEvent.ItemClicked, ActivityEvent.ReviewWaitingClicked, ActivityEvent.ScanOlderClicked,
             -> Unit
         }
     }
 
-    /**
-     * The list for [selected] and, when [query] is given, only its rows that match, with how many match and what they
-     * count for the person ([ActivityFound]; null without a query).
-     */
-    private fun content(
-        lists: Lists,
-        selected: ActivityFilter,
-        today: LocalDate,
-        query: ActivitySearchQuery?,
-    ): Pair<ActivityContent, ActivityFound?> {
-        if (lists.added.isEmpty() && lists.ignored.isEmpty() && lists.openReviews.isEmpty() && lists.lent.isEmpty()) {
-            return ActivityContent.Empty to null
-        }
-        val listed = when (selected) {
-            ActivityFilter.Ignored -> lists.ignored
-            // Lent payments are the person's own: under All and Me only (A 16).
-            ActivityFilter.All, ActivityFilter.Me -> lists.added + lists.lent
-            ActivityFilter.Family, ActivityFilter.Splits -> lists.added
-        }
-        val expenseRows = listed
-            .map { it to it.toActivityItem(lists.splitLabels, lists.lendLabels) }
-            .filter { (row, item) -> matches(row, item, selected) && (query == null || found(row, item, query, lists.lendLabels)) }
-        val reviewRows = if (selected == ActivityFilter.All) {
-            lists.openReviews.filter { query == null || query.matches(texts = listOf(it.sender), amountsPaise = emptyList()) }
+    private fun selectRange(preset: ActivityDatePreset) {
+        val today = LocalDate.now(clock)
+        if (preset == ActivityDatePreset.CUSTOM) {
+            val current = range.value
+            val from = current.from ?: today.withDayOfMonth(1)
+            val to = current.to ?: today
+            sheet.value = ActivitySheet.Dates(from, to)
         } else {
-            emptyList()
+            range.value = ActivityDateRange.of(preset, today)
+            resetPage()
         }
-        val rows = expenseRows.map { (row, item) -> item to row.expense.occurredAt } +
-            reviewRows.map { it.toActivityItem() to it.receivedAt }
-        val content = ActivityContent.Days(selectedFilter = selected, days = groupByDay(rows, clock.zone, today))
-        val found = query?.let {
-            ActivityFound(count = rows.size, countedPaise = expenseRows.sumOf { (row, _) -> row.expense.countedShare() })
-        }
-        return content to found
     }
 
-    /**
-     * Whether [query] finds a row: by its payee, its note, the category the row names (money in names none) or its
-     * amounts (the whole payment, the person's share, a split's whole bill). Never by the SMS text.
-     */
+    private fun updateDates(block: (ActivitySheet.Dates) -> ActivitySheet.Dates) {
+        val open = sheet.value as? ActivitySheet.Dates ?: return
+        sheet.value = block(open)
+    }
+
+    private fun showDates() {
+        val open = sheet.value as? ActivitySheet.Dates ?: return
+        if (open.to < open.from) {
+            sheet.value = open.copy(wrongOrder = true)
+            return
+        }
+        range.value = ActivityDateRange(ActivityDatePreset.CUSTOM, open.from, open.to)
+        sheet.value = null
+        resetPage()
+    }
+
+    private fun resetPage() {
+        limit.value = PAGE_SIZE
+    }
+
+    private fun content(
+        lists: Lists,
+        choice: Choice,
+        today: LocalDate,
+        query: ActivitySearchQuery?,
+    ): Triple<ActivityContent, ActivityFound?, Boolean> {
+        val selected = choice.selected
+        if (lists.rows.isEmpty() && lists.openReviews.isEmpty() && lists.count == 0) {
+            val emptyHistory = choice.range.preset == ActivityDatePreset.ALL_TIME &&
+                choice.extra == ActivityExtraFilters() && selected == ActivityFilter.All && query == null
+            if (emptyHistory) return Triple(ActivityContent.Empty, null, false)
+        }
+        val listed = lists.rows.filter { row -> matchesScope(row, selected, lists.splitLabels) }
+        val expenseRows = listed
+            .map { it to it.toActivityItem(lists.splitLabels, lists.lendLabels) }
+            .filter { (row, item) -> query == null || found(row, item, query, lists.lendLabels) }
+        val searching = query != null
+        val page = if (searching) expenseRows.take(choice.limit) else expenseRows
+        val reviewRows = reviewsFor(selected, choice, lists.openReviews, query)
+        val grouped = choice.extra.sort == ActivityListSort.NEWEST || choice.extra.sort == ActivityListSort.OLDEST
+        val days = if (grouped) {
+            val rows = page.map { (row, item) -> item to row.expense.occurredAt } +
+                reviewRows.map { it.toActivityItem() to it.receivedAt }
+            groupByDay(rows, clock.zone, today, newestFirst = choice.extra.sort != ActivityListSort.OLDEST)
+        } else {
+            val items = page.map { it.second } + reviewRows.map { it.toActivityItem() }
+            if (items.isEmpty()) emptyList() else listOf(ActivityDay(ActivityDate.Earlier(today, false), items))
+        }
+        val hasMore = if (searching) expenseRows.size > choice.limit else lists.count > lists.rows.size
+        val content = ActivityContent.Days(selectedFilter = selected, days = days, groupedByDay = grouped)
+        val found = query?.let {
+            ActivityFound(count = expenseRows.size + reviewRows.size, countedPaise = expenseRows.sumOf { (row, _) -> row.expense.countedShare() })
+        }
+        return Triple(content, found, hasMore)
+    }
+
+    private fun reviewsFor(
+        selected: ActivityFilter,
+        choice: Choice,
+        openReviews: List<ReviewItem>,
+        query: ActivitySearchQuery?,
+    ): List<ReviewItem> {
+        if (selected != ActivityFilter.All) return emptyList()
+        if (choice.extra.activeCount > 0 && choice.extra.sort == ActivityListSort.NEWEST) {
+            if (choice.extra.categories.isNotEmpty() || choice.extra.customCategoryIds.isNotEmpty() ||
+                choice.extra.accountId != null || choice.extra.paidWith != null ||
+                choice.extra.direction != ActivityDirectionFilter.ALL ||
+                choice.extra.minRupees != null || choice.extra.maxRupees != null
+            ) {
+                return emptyList()
+            }
+        }
+        val from = choice.range.from
+        val to = choice.range.to
+        return openReviews.filter { item ->
+            val day = item.receivedAt.atZone(clock.zone).toLocalDate()
+            (from == null || day >= from) && (to == null || day <= to) &&
+                (query == null || query.matches(texts = listOf(item.sender), amountsPaise = emptyList()))
+        }
+    }
+
     private fun found(row: ExpenseWithAccount, item: ActivityItem, query: ActivitySearchQuery, lend: Map<Long, LendLabel>): Boolean {
         val expense = row.expense
         val category = if (expense.direction == Direction.CREDIT) {
@@ -190,17 +281,18 @@ class ActivityViewModel(
             row.customCategory?.name ?: categoryNames.getValue(expense.category)
         }
         val splitTotal = (item.detail as? ActivityItemDetail.Split)?.totalPaise
-        // A lent payment is found by its friend's name and the loan's note too (A 21); money in that paid a loan back
-        // by its friend's name (spec b1).
         val loan = lend[expense.id] as? LendLabel.Lent
         val paidBack = (lend[expense.id] as? LendLabel.PaidBack)?.takeIf { expense.direction == Direction.CREDIT }
+        val account = row.account
         return query.matches(
-            texts = listOf(expense.payee, expense.note, category, loan?.name, loan?.note, paidBack?.name),
+            texts = listOf(
+                expense.payee, expense.note, category, loan?.name, loan?.note, paidBack?.name,
+                account?.displayName, account?.bank, account?.last4, expense.paidWith.name, expense.paidWith.searchLabel(),
+            ),
             amountsPaise = listOf(expense.amountMinor, expense.myShareMinor, splitTotal),
         )
     }
 
-    /** What a row counts as spent for the person, as the month counts it: the share of an added rupee debit. */
     private fun Expense.countedShare(): Long =
         if (status == ExpenseStatus.ADDED && direction == Direction.DEBIT && category.countsAsSpending && currency == Expense.INR) {
             myShareMinor
@@ -208,20 +300,15 @@ class ActivityViewModel(
             0
         }
 
-    private fun matches(row: ExpenseWithAccount, item: ActivityItem, filter: ActivityFilter): Boolean = when (filter) {
-        ActivityFilter.All, ActivityFilter.Ignored -> true
-        ActivityFilter.Me -> row.expense.scope == ExpenseScope.ME || item.detail is ActivityItemDetail.Lent
-        ActivityFilter.Family -> row.expense.scope == ExpenseScope.FAMILY
-        ActivityFilter.Splits -> item.detail is ActivityItemDetail.Split
-    }
-
-    /** What a row of the month adds to "From splits": the counted share of a split rupee debit, else nothing. */
-    private fun Expense.splitShare(): Long =
-        if (groupExpenseId != null && status == ExpenseStatus.ADDED && direction == Direction.DEBIT && currency == Expense.INR) {
-            myShareMinor
-        } else {
-            0
+    private fun matchesScope(row: ExpenseWithAccount, filter: ActivityFilter, labels: Map<String, SplitLabel>): Boolean {
+        val item = row.toActivityItem(labels)
+        return when (filter) {
+            ActivityFilter.All, ActivityFilter.Ignored -> true
+            ActivityFilter.Me -> row.expense.scope == ExpenseScope.ME || item.detail is ActivityItemDetail.Lent
+            ActivityFilter.Family -> row.expense.scope == ExpenseScope.FAMILY
+            ActivityFilter.Splits -> item.detail is ActivityItemDetail.Split
         }
+    }
 
     private fun ReviewItem.toActivityItem(): ActivityItem = ActivityItem(
         id = ActivityItemId.Review(id),
@@ -231,30 +318,100 @@ class ActivityViewModel(
         detail = ActivityItemDetail.NeedsReview,
     )
 
-    /** The tab worked out from the database, the filter and the search: all but the Search field's text. */
-    private data class Shown(val numbers: MonthNumbers, val content: ActivityContent, val found: ActivityFound?)
-
-    /** The month, what it counts as spent and the part of that from split payments, in paise. */
-    private data class MonthNumbers(val month: YearMonth, val spentPaise: Long, val fromSplitsPaise: Long)
-
-    /** Everything the list is made from. */
-    private data class Lists(
-        val added: List<ExpenseWithAccount>,
-        val ignored: List<ExpenseWithAccount>,
-        val openReviews: List<ReviewItem>,
-        val splitLabels: Map<String, SplitLabel>,
-        val lent: List<ExpenseWithAccount> = emptyList(),
-        val lendLabels: Map<Long, LendLabel> = emptyMap(),
+    private data class Shown(
+        val today: LocalDate,
+        val totals: ActivityListTotals,
+        val content: ActivityContent,
+        val found: ActivityFound?,
+        val hasMore: Boolean,
+        val extras: ExtraReads,
+        val choice: Choice,
     )
 
+    private data class Lists(
+        val rows: List<ExpenseWithAccount>,
+        val count: Int,
+        val totals: ActivityListTotals,
+        val openReviews: List<ReviewItem>,
+        val splitLabels: Map<String, SplitLabel>,
+        val lendLabels: Map<Long, LendLabel>,
+        val choice: Choice,
+    )
+
+    private data class ExtraReads(
+        val accounts: List<Account>,
+        val customCategories: List<CustomCategory>,
+        val waitingCount: Int,
+        val firstDay: LocalDate?,
+        val canScanOlder: Boolean = false,
+    )
+
+    private data class Choice(
+        val selected: ActivityFilter,
+        val range: ActivityDateRange,
+        val extra: ActivityExtraFilters,
+        val typed: String?,
+        val sheet: ActivitySheet?,
+        val limit: Int = PAGE_SIZE,
+    )
+
+    private data class QueryChoice(
+        val selected: ActivityFilter,
+        val range: ActivityDateRange,
+        val extra: ActivityExtraFilters,
+        val typed: String?,
+        val limit: Int,
+    ) {
+        fun toQuery(today: LocalDate, categoryNames: Map<Category, String>, zone: java.time.ZoneId): ActivityListQuery {
+            val dates = when (range.preset) {
+                ActivityDatePreset.ALL_TIME, ActivityDatePreset.CUSTOM -> range
+                else -> ActivityDateRange.of(range.preset, today)
+            }
+            val from = dates.from?.atStartOfDay(zone)?.toInstant()
+            val to = dates.to?.plusDays(1)?.atStartOfDay(zone)?.toInstant()
+            return ActivityListQuery(
+                statuses = when (selected) {
+                    ActivityFilter.Ignored -> listOf(ExpenseStatus.IGNORED)
+                    else -> listOf(ExpenseStatus.ADDED)
+                },
+                from = from,
+                to = to,
+                scope = when (selected) {
+                    ActivityFilter.Me, ActivityFilter.Family -> if (selected == ActivityFilter.Me) ExpenseScope.ME else ExpenseScope.FAMILY
+                    else -> null
+                },
+                includeLent = selected == ActivityFilter.All || selected == ActivityFilter.Me,
+                lentIgnoresScope = selected == ActivityFilter.Me,
+                splitsOnly = selected == ActivityFilter.Splits,
+                categories = extra.categories.toList(),
+                customCategoryIds = extra.customCategoryIds.toList(),
+                accountId = extra.accountId,
+                paidWith = extra.paidWith,
+                direction = extra.directionOrNull,
+                minAmountMinor = extra.minRupees?.times(100),
+                maxAmountMinor = extra.maxRupees?.times(100)?.plus(99),
+                searchWords = emptyList(),
+                searchAmountRupees = null,
+                matchingCategories = emptyList(),
+                categoryLabels = categoryNames,
+                sort = extra.sort,
+                limit = if (typed != null) ActivityListQuery.NO_LIMIT else limit,
+            )
+        }
+    }
+
     private companion object {
-        /** How many of the newest added payments the list reads. Older ones are in Month view. */
-        const val LIST_LIMIT = 500
-
-        /** How many of the newest payments search reads: years of a busy account. */
-        const val SEARCH_LIMIT = 10_000
-
-        /** How long the reads stay active after the screen stops watching, so a rotation does not restart them. */
+        const val PAGE_SIZE = 50
         const val STOP_TIMEOUT_MILLIS = 5_000L
     }
+}
+
+private fun com.expenses.app.data.model.PaidWith.searchLabel(): String = when (this) {
+    com.expenses.app.data.model.PaidWith.CASH -> "cash"
+    com.expenses.app.data.model.PaidWith.UPI -> "upi"
+    com.expenses.app.data.model.PaidWith.CARD -> "card"
+    com.expenses.app.data.model.PaidWith.BANK_TRANSFER -> "bank transfer"
+    com.expenses.app.data.model.PaidWith.WALLET -> "wallet"
+    com.expenses.app.data.model.PaidWith.ATM -> "atm"
+    com.expenses.app.data.model.PaidWith.OTHER -> "bank"
 }
