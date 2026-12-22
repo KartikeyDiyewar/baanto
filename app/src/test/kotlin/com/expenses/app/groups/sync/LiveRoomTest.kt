@@ -84,15 +84,15 @@ class LiveRoomTest {
         room.close(G1)
     }
 
-    @Test fun anOpenRoomPullsOnceAndThenAsksForANewerVersion() = runBlocking {
+    @Test fun anOpenRoomPullsOnceAndDoesNotPollChangesWhenTheVersionIsUnchanged() = runBlocking {
         env.seedGroup(G1, version = 5)
 
         room.open(G1)
         waitUntil { pulls.contains(G1) }
-        waitUntil { changed.isNotEmpty() }
+        delay(SETTLE_MS)
 
         assertEquals(listOf(G1), pulls.toList())
-        assertTrue(changed.all { it.first == G1 && it.second >= 6L })
+        assertTrue(changed.isEmpty())
         room.close(G1)
     }
 

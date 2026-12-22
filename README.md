@@ -29,10 +29,10 @@ The screenshots use the app's made-up sample data.
 
 ## Download
 
-- **Latest APK:** <https://github.com/asadkhan101998/baanto/releases/latest/download/baanto.apk>
-- **All releases and notes:** <https://github.com/asadkhan101998/baanto/releases>
+- **Latest APK:** <https://github.com/KartikeyDiyewar/baanto/releases/latest/download/baanto.apk>
+- **All releases and notes:** <https://github.com/KartikeyDiyewar/baanto/releases>
 - **[Obtainium](https://github.com/ImranR98/Obtainium)** (installs and updates apps straight from GitHub): Add App,
-  paste `https://github.com/asadkhan101998/baanto`, then Add. Each release carries two APKs with the same content
+  paste `https://github.com/KartikeyDiyewar/baanto`, then Add. Each release carries two APKs with the same content
   (`baanto.apk` and `baanto-<version>.apk`); if Obtainium asks, either one is fine.
 - **[Orion Store](https://github.com/RookieEnough/Orion-Store):** listed since 25 Nov 2026, under Productivity. Search for
   Baanto in the app. Orion installs the same signed APK from these GitHub releases, so it updates with them. Orion may
@@ -46,7 +46,7 @@ Obtainium or Orion installed it, they bring the updates and the app's own check 
 
 ### Installing an APK safely
 
-1. Download only from the links above (GitHub, `github.com/asadkhan101998/baanto`), or let Obtainium do it.
+1. Download only from the links above (GitHub, `github.com/KartikeyDiyewar/baanto`), or let Obtainium do it.
 2. Open the file. Android asks once to let your browser or file manager "install unknown apps": allow it for that one
    app, and turn it off again afterwards if you like (Settings > Apps > Special app access > Install unknown apps).
 3. Updates install over the old version only when they are signed with the same key, so a tampered APK cannot

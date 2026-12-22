@@ -17,7 +17,7 @@ set -euo pipefail
 # SHA-256 of the certificate releases are signed with (public). With colons, it is the value ANDROID_CERT_SHA256 of
 # the friends' page needs for App Links (docs/releasing.md).
 EXPECTED_CERT_SHA256="11d2e03bb39f17d8545dd77c073bb2c6f63ca898c42cf42878155bec616f9a8b"
-REPO="asadkhan101998/baanto"
+REPO="KartikeyDiyewar/baanto"
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"

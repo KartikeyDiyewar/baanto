@@ -290,7 +290,7 @@ Fills: `LINK_HOST` and `WEB_ORIGIN` in `server/wrangler.toml`, `app.linkHost`, t
     "assetlinks.json keeps the placeholder fingerprint", stop: `ANDROID_CERT_SHA256` was empty.
   - `APP_DOWNLOAD_URL`: where people get the app. The pay page's "Get Baanto (optional)" and the family invite
     page's "Get Baanto" point at it. https only; a production build also refuses a local or placeholder host. The
-    maintainer's page uses `https://github.com/asadkhan101998/baanto/releases/latest/download/baanto.apk`, which
+    maintainer's page uses `https://github.com/KartikeyDiyewar/baanto/releases/latest/download/baanto.apk`, which
     always serves the newest release (`docs/releasing.md`). With no download link the button stays hidden.
   - `PLAY_STORE_URL` is still accepted (the build checks that its id matches `ANDROID_PACKAGE`); when both are set,
     `APP_DOWNLOAD_URL` wins. Baanto itself is not on Google Play.

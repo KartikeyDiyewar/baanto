@@ -105,6 +105,42 @@ class GroupsApiTest {
         assertEquals(setOf("name"), bodies[0].keys)
         assertEquals(JsonObject(mapOf("phone" to JsonNull)), bodies[1])
     }
+
+    @Test fun gotrueInvalidGrantIsASignedOutRefresh() = runTest {
+        val supabase = GroupsApi(
+            server.url("/").toString(),
+            OkHttpClient(),
+            { session },
+            publishableKey = "sb_publishable_test",
+        )
+        fake.on(
+            "POST",
+            "/auth/v1/token",
+            MockResponse().setResponseCode(400).setBody(
+                """{"error":"invalid_grant","error_description":"Invalid Refresh Token: Refresh Token Not Found"}""",
+            ),
+        )
+        val error = supabase.refresh("revoked").errorOrNull()!!
+        assertEquals("invalid_grant", error.code)
+        assertEquals(401, error.status)
+        assertTrue(error.needsSignIn)
+        assertFalse(error.isTransient)
+    }
+
+    @Test fun supabaseMutationsGoThroughIdempotency() = runTest {
+        val supabase = GroupsApi(
+            server.url("/").toString(),
+            OkHttpClient(),
+            { session },
+            publishableKey = "sb_publishable_test",
+        )
+        fake.on("POST", "/rest/v1/rpc/run_idempotent", json(200, """{"version":3}"""))
+        supabase.deleteExpense(G1, M_ME, "key-9")
+        val request = fake.requests.single()
+        val body = ApiJson.parseToJsonElement(request.body.readUtf8()).jsonObject
+        assertEquals("key-9", body["p_key"]!!.toString().trim('"'))
+        assertEquals("delete_expense", body["p_rpc"]!!.toString().trim('"'))
+    }
 }
 
 /**

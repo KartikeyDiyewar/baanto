@@ -6,8 +6,10 @@ import com.expenses.app.groups.auth.TokenAuthenticator
 import com.expenses.app.groups.auth.TokenResult
 import java.io.IOException
 import java.security.MessageDigest
+import java.time.Instant
 import java.util.UUID
 import java.util.concurrent.TimeUnit
+import kotlin.math.abs
 import kotlin.coroutines.resume
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.serialization.DeserializationStrategy
@@ -169,12 +171,12 @@ class GroupsApi(
             put("p_set_phone", phone is SetTo)
             put("p_set_upi", upiId is SetTo)
         }
-        return rpc("update_me", body, UserDto.serializer())
+        return rpc("update_me", body, UserDto.serializer(), idempotencyKey)
     }
 
     suspend fun deleteMe(idempotencyKey: String): ApiResult<Unit> {
         if (!usesSupabase) return authed("DELETE", "/v1/me", null, null, idempotencyKey)
-        return rpc("delete_own_account", JsonObject(emptyMap()), null)
+        return rpc("delete_own_account", JsonObject(emptyMap()), null, idempotencyKey)
     }
 
     suspend fun meGroups(): ApiResult<MeGroupsResponse> {
@@ -205,29 +207,29 @@ class GroupsApi(
 
     suspend fun createGroup(body: JsonObject, idempotencyKey: String): ApiResult<CreateGroupResponse> {
         if (!usesSupabase) return authed("POST", "/v1/groups", body, CreateGroupResponse.serializer(), idempotencyKey)
-        return rpc("create_group", buildJsonObject { put("p_body", body) }, CreateGroupResponse.serializer())
+        return rpc("create_group", buildJsonObject { put("p_body", body) }, CreateGroupResponse.serializer(), idempotencyKey)
     }
 
     suspend fun renameGroup(groupId: String, name: String, idempotencyKey: String): ApiResult<GroupDto> {
         if (!usesSupabase) {
             return authed("PATCH", "/v1/groups/$groupId", json.encodeToJsonElement(RenameGroupRequest.serializer(), RenameGroupRequest(name)), GroupDto.serializer(), idempotencyKey)
         }
-        return rpc("rename_group", buildJsonObject { put("p_group_id", groupId); put("p_name", name) }, GroupDto.serializer())
+        return rpc("rename_group", buildJsonObject { put("p_group_id", groupId); put("p_name", name) }, GroupDto.serializer(), idempotencyKey)
     }
 
     suspend fun deleteGroup(groupId: String, idempotencyKey: String): ApiResult<Unit> {
         if (!usesSupabase) return authed("DELETE", "/v1/groups/$groupId", null, null, idempotencyKey)
-        return rpc("delete_group", buildJsonObject { put("p_group_id", groupId) }, null)
+        return rpc("delete_group", buildJsonObject { put("p_group_id", groupId) }, null, idempotencyKey)
     }
 
     suspend fun leaveGroup(groupId: String, idempotencyKey: String): ApiResult<Unit> {
         if (!usesSupabase) return authed("POST", "/v1/groups/$groupId/leave", JsonObject(emptyMap()), null, idempotencyKey)
-        return rpc("leave_group", buildJsonObject { put("p_group_id", groupId) }, null)
+        return rpc("leave_group", buildJsonObject { put("p_group_id", groupId) }, null, idempotencyKey)
     }
 
     suspend fun addMember(groupId: String, body: JsonObject, idempotencyKey: String): ApiResult<MemberDto> {
         if (!usesSupabase) return authed("POST", "/v1/groups/$groupId/members", body, MemberDto.serializer(), idempotencyKey)
-        return rpc("add_member", buildJsonObject { put("p_group_id", groupId); put("p_body", body) }, MemberDto.serializer())
+        return rpc("add_member", buildJsonObject { put("p_group_id", groupId); put("p_body", body) }, MemberDto.serializer(), idempotencyKey)
     }
 
     suspend fun editMember(groupId: String, memberId: String, body: JsonObject, idempotencyKey: String): ApiResult<MemberDto> {
@@ -236,19 +238,20 @@ class GroupsApi(
             "edit_member",
             buildJsonObject { put("p_group_id", groupId); put("p_member_id", memberId); put("p_body", body) },
             MemberDto.serializer(),
+            idempotencyKey,
         )
     }
 
     suspend fun removeMember(groupId: String, memberId: String, idempotencyKey: String): ApiResult<Unit> {
         if (!usesSupabase) return authed("DELETE", "/v1/groups/$groupId/members/$memberId", null, null, idempotencyKey)
-        return rpc("remove_member", buildJsonObject { put("p_group_id", groupId); put("p_member_id", memberId) }, null)
+        return rpc("remove_member", buildJsonObject { put("p_group_id", groupId); put("p_member_id", memberId) }, null, idempotencyKey)
     }
 
     suspend fun undoJoin(groupId: String, memberId: String, idempotencyKey: String): ApiResult<MemberDto> {
         if (!usesSupabase) {
             return authed("POST", "/v1/groups/$groupId/members/$memberId/undo-join", JsonObject(emptyMap()), MemberDto.serializer(), idempotencyKey)
         }
-        return rpc("undo_join", buildJsonObject { put("p_group_id", groupId); put("p_member_id", memberId) }, MemberDto.serializer())
+        return rpc("undo_join", buildJsonObject { put("p_group_id", groupId); put("p_member_id", memberId) }, MemberDto.serializer(), idempotencyKey)
     }
 
     suspend fun putExpense(groupId: String, expenseId: String, input: ExpenseInputDto, idempotencyKey: String): ApiResult<ExpenseDto> {
@@ -263,12 +266,13 @@ class GroupsApi(
                 put("p_body", json.encodeToJsonElement(ExpenseInputDto.serializer(), input))
             },
             ExpenseDto.serializer(),
+            idempotencyKey,
         )
     }
 
     suspend fun deleteExpense(groupId: String, expenseId: String, idempotencyKey: String): ApiResult<VersionResponse> {
         if (!usesSupabase) return authed("DELETE", "/v1/groups/$groupId/expenses/$expenseId", null, VersionResponse.serializer(), idempotencyKey)
-        return rpc("delete_expense", buildJsonObject { put("p_group_id", groupId); put("p_expense_id", expenseId) }, VersionResponse.serializer())
+        return rpc("delete_expense", buildJsonObject { put("p_group_id", groupId); put("p_expense_id", expenseId) }, VersionResponse.serializer(), idempotencyKey)
     }
 
     suspend fun putSettlement(groupId: String, settlementId: String, input: SettlementInputDto, idempotencyKey: String): ApiResult<SettlementDto> {
@@ -283,6 +287,7 @@ class GroupsApi(
                 put("p_body", json.encodeToJsonElement(SettlementInputDto.serializer(), input))
             },
             SettlementDto.serializer(),
+            idempotencyKey,
         )
     }
 
@@ -290,14 +295,14 @@ class GroupsApi(
         if (!usesSupabase) {
             return authed("POST", "/v1/groups/$groupId/settlements/$settlementId/confirm", JsonObject(emptyMap()), SettlementDto.serializer(), idempotencyKey)
         }
-        return rpc("confirm_settlement", buildJsonObject { put("p_group_id", groupId); put("p_settlement_id", settlementId) }, SettlementDto.serializer())
+        return rpc("confirm_settlement", buildJsonObject { put("p_group_id", groupId); put("p_settlement_id", settlementId) }, SettlementDto.serializer(), idempotencyKey)
     }
 
     suspend fun deleteSettlement(groupId: String, settlementId: String, idempotencyKey: String): ApiResult<VersionResponse> {
         if (!usesSupabase) {
             return authed("DELETE", "/v1/groups/$groupId/settlements/$settlementId", null, VersionResponse.serializer(), idempotencyKey)
         }
-        return rpc("delete_settlement", buildJsonObject { put("p_group_id", groupId); put("p_settlement_id", settlementId) }, VersionResponse.serializer())
+        return rpc("delete_settlement", buildJsonObject { put("p_group_id", groupId); put("p_settlement_id", settlementId) }, VersionResponse.serializer(), idempotencyKey)
     }
 
     /**
@@ -307,7 +312,17 @@ class GroupsApi(
         if (!usesSupabase) {
             return authed(method, path, bodyJson?.let(json::parseToJsonElement), JsonElement.serializer(), idempotencyKey)
         }
-        return sendSupabase(method, path, bodyJson)
+        return sendSupabase(method, path, bodyJson, idempotencyKey)
+    }
+
+    /** The group's current version, or null when this client cannot ask (unit tests on `/v1`). */
+    suspend fun groupVersion(groupId: String): Long? {
+        if (!usesSupabase) return null
+        return when (val answer = rpc("group_version", buildJsonObject { put("p_group_id", groupId) }, JsonElement.serializer())) {
+            is ApiResult.Ok -> answer.value.jsonPrimitive.longOrNull
+                ?: answer.value.jsonPrimitive.contentOrNull?.toLongOrNull()
+            is ApiResult.Error -> null
+        }
     }
 
     suspend fun changes(groupId: String, since: Long): ApiResult<ChangesPage> {
@@ -339,12 +354,12 @@ class GroupsApi(
 
     suspend fun deleteLink(groupId: String, linkId: String, idempotencyKey: String): ApiResult<Unit> {
         if (!usesSupabase) return authed("DELETE", "/v1/groups/$groupId/links/$linkId", null, null, idempotencyKey)
-        return rpc("revoke_link", buildJsonObject { put("p_group_id", groupId); put("p_link_id", linkId) }, null)
+        return rpc("revoke_link", buildJsonObject { put("p_group_id", groupId); put("p_link_id", linkId) }, null, idempotencyKey)
     }
 
     suspend fun deleteMemberLinks(groupId: String, memberId: String, idempotencyKey: String): ApiResult<Unit> {
         if (!usesSupabase) return authed("DELETE", "/v1/groups/$groupId/members/$memberId/links", null, null, idempotencyKey)
-        return rpc("revoke_member_links", buildJsonObject { put("p_group_id", groupId); put("p_member_id", memberId) }, null)
+        return rpc("revoke_member_links", buildJsonObject { put("p_group_id", groupId); put("p_member_id", memberId) }, null, idempotencyKey)
     }
 
     suspend fun invite(token: String): ApiResult<InvitePreviewDto> {
@@ -354,7 +369,7 @@ class GroupsApi(
 
     suspend fun acceptInvite(token: String, idempotencyKey: String): ApiResult<AcceptInviteResponse> {
         if (!usesSupabase) return authed("POST", "/v1/invites/$token/accept", JsonObject(emptyMap()), AcceptInviteResponse.serializer(), idempotencyKey)
-        return rpc("accept_invite", buildJsonObject { put("p_token", token) }, AcceptInviteResponse.serializer())
+        return rpc("accept_invite", buildJsonObject { put("p_token", token) }, AcceptInviteResponse.serializer(), idempotencyKey)
     }
 
     suspend fun remind(groupId: String, memberIds: List<String>, idempotencyKey: String): ApiResult<RemindResponse> {
@@ -368,6 +383,7 @@ class GroupsApi(
                 put("p_member_ids", json.encodeToJsonElement(kotlinx.serialization.builtins.ListSerializer(kotlinx.serialization.serializer<String>()), memberIds))
             },
             RemindResponse.serializer(),
+            idempotencyKey,
         )
     }
 
@@ -389,36 +405,41 @@ class GroupsApi(
 
     // ---- Plumbing ----
 
-    private suspend fun sendSupabase(method: String, path: String, bodyJson: String?): ApiResult<JsonElement> {
+    private suspend fun sendSupabase(
+        method: String,
+        path: String,
+        bodyJson: String?,
+        idempotencyKey: String,
+    ): ApiResult<JsonElement> {
         val body = bodyJson?.let { json.parseToJsonElement(it) }?.let { it as? JsonObject } ?: JsonObject(emptyMap())
         val parts = path.trim('/').split('/')
         // /v1/groups
         if (method == "POST" && path == "/v1/groups") {
-            return rpc("create_group", buildJsonObject { put("p_body", body) }, JsonElement.serializer())
+            return rpc("create_group", buildJsonObject { put("p_body", body) }, JsonElement.serializer(), idempotencyKey)
         }
         if (parts.size >= 3 && parts[0] == "v1" && parts[1] == "groups") {
             val gid = parts[2]
             when {
                 method == "PATCH" && parts.size == 3 ->
-                    return rpc("rename_group", buildJsonObject { put("p_group_id", gid); put("p_name", body["name"] ?: JsonNull) }, JsonElement.serializer())
+                    return rpc("rename_group", buildJsonObject { put("p_group_id", gid); put("p_name", body["name"] ?: JsonNull) }, JsonElement.serializer(), idempotencyKey)
                 method == "DELETE" && parts.size == 3 ->
-                    return rpc("delete_group", buildJsonObject { put("p_group_id", gid) }, JsonElement.serializer())
+                    return rpc("delete_group", buildJsonObject { put("p_group_id", gid) }, JsonElement.serializer(), idempotencyKey)
                 method == "POST" && parts.size == 4 && parts[3] == "members" ->
-                    return rpc("add_member", buildJsonObject { put("p_group_id", gid); put("p_body", body) }, JsonElement.serializer())
+                    return rpc("add_member", buildJsonObject { put("p_group_id", gid); put("p_body", body) }, JsonElement.serializer(), idempotencyKey)
                 method == "PATCH" && parts.size == 5 && parts[3] == "members" ->
-                    return rpc("edit_member", buildJsonObject { put("p_group_id", gid); put("p_member_id", parts[4]); put("p_body", body) }, JsonElement.serializer())
+                    return rpc("edit_member", buildJsonObject { put("p_group_id", gid); put("p_member_id", parts[4]); put("p_body", body) }, JsonElement.serializer(), idempotencyKey)
                 method == "PUT" && parts.size == 5 && parts[3] == "expenses" ->
-                    return rpc("put_expense", buildJsonObject { put("p_group_id", gid); put("p_expense_id", parts[4]); put("p_body", body) }, JsonElement.serializer())
+                    return rpc("put_expense", buildJsonObject { put("p_group_id", gid); put("p_expense_id", parts[4]); put("p_body", body) }, JsonElement.serializer(), idempotencyKey)
                 method == "DELETE" && parts.size == 5 && parts[3] == "expenses" ->
-                    return rpc("delete_expense", buildJsonObject { put("p_group_id", gid); put("p_expense_id", parts[4]) }, JsonElement.serializer())
+                    return rpc("delete_expense", buildJsonObject { put("p_group_id", gid); put("p_expense_id", parts[4]) }, JsonElement.serializer(), idempotencyKey)
                 method == "PUT" && parts.size == 5 && parts[3] == "settlements" ->
-                    return rpc("put_settlement", buildJsonObject { put("p_group_id", gid); put("p_settlement_id", parts[4]); put("p_body", body) }, JsonElement.serializer())
+                    return rpc("put_settlement", buildJsonObject { put("p_group_id", gid); put("p_settlement_id", parts[4]); put("p_body", body) }, JsonElement.serializer(), idempotencyKey)
                 method == "POST" && parts.size == 6 && parts[3] == "settlements" && parts[5] == "confirm" ->
-                    return rpc("confirm_settlement", buildJsonObject { put("p_group_id", gid); put("p_settlement_id", parts[4]) }, JsonElement.serializer())
+                    return rpc("confirm_settlement", buildJsonObject { put("p_group_id", gid); put("p_settlement_id", parts[4]) }, JsonElement.serializer(), idempotencyKey)
                 method == "DELETE" && parts.size == 5 && parts[3] == "settlements" ->
-                    return rpc("delete_settlement", buildJsonObject { put("p_group_id", gid); put("p_settlement_id", parts[4]) }, JsonElement.serializer())
+                    return rpc("delete_settlement", buildJsonObject { put("p_group_id", gid); put("p_settlement_id", parts[4]) }, JsonElement.serializer(), idempotencyKey)
                 method == "POST" && parts.size == 4 && parts[3] == "import" ->
-                    return rpc("import_items", buildJsonObject { put("p_group_id", gid); put("p_items", body["items"] ?: body) }, JsonElement.serializer())
+                    return rpc("import_items", buildJsonObject { put("p_group_id", gid); put("p_items", body["items"] ?: body) }, JsonElement.serializer(), idempotencyKey)
             }
         }
         return ApiResult.Error(ApiError(400, ApiError.INTERNAL, fromServer = false))
@@ -443,7 +464,7 @@ class GroupsApi(
             ?: obj["user"]?.jsonObject?.get("user_metadata")?.jsonObject?.get("name")?.jsonPrimitive?.contentOrNull
         val created = obj["user"]?.jsonObject?.get("created_at")?.jsonPrimitive?.contentOrNull
         val lastSignIn = obj["user"]?.jsonObject?.get("last_sign_in_at")?.jsonPrimitive?.contentOrNull
-        val isNew = created != null && created == lastSignIn
+        val isNew = isNewAccount(created, lastSignIn)
         val name = metaName ?: email?.substringBefore('@').orEmpty()
         return ApiResult.Ok(
             AuthResponse(
@@ -458,8 +479,35 @@ class GroupsApi(
         )
     }
 
-    private suspend fun <T> rpc(name: String, body: JsonObject, answer: DeserializationStrategy<T>?): ApiResult<T> =
-        authed("POST", "/rest/v1/rpc/$name", body, answer)
+    private suspend fun <T> rpc(
+        name: String,
+        body: JsonObject,
+        answer: DeserializationStrategy<T>?,
+        idempotencyKey: String? = null,
+    ): ApiResult<T> {
+        if (idempotencyKey != null) {
+            return authed(
+                "POST",
+                "/rest/v1/rpc/run_idempotent",
+                buildJsonObject {
+                    put("p_key", idempotencyKey)
+                    put("p_rpc", name)
+                    put("p_args", body)
+                },
+                answer,
+            )
+        }
+        return authed("POST", "/rest/v1/rpc/$name", body, answer)
+    }
+
+    /** GoTrue can stamp `created_at` and `last_sign_in_at` a few milliseconds apart on a first Google sign-in. */
+    private fun isNewAccount(created: String?, lastSignIn: String?): Boolean {
+        if (created.isNullOrBlank() || lastSignIn.isNullOrBlank()) return false
+        if (created == lastSignIn) return true
+        val createdAt = runCatching { Instant.parse(created) }.getOrNull() ?: return false
+        val signedInAt = runCatching { Instant.parse(lastSignIn) }.getOrNull() ?: return false
+        return abs(createdAt.toEpochMilli() - signedInAt.toEpochMilli()) <= 5_000
+    }
 
     private suspend fun <T> authed(
         method: String,
@@ -541,21 +589,25 @@ class GroupsApi(
             return ApiError(raw.status, worker.code, worker.field, fromServer = raw.status < 500, retryAfterSeconds = raw.retryAfter, reason = worker.reason)
         }
         val obj = runCatching { json.parseToJsonElement(body).jsonObject }.getOrNull()
+        val gotrueError = obj?.get("error")?.jsonPrimitive?.contentOrNull
+        val errorCode = obj?.get("error_code")?.jsonPrimitive?.contentOrNull
         val message = obj?.get("message")?.jsonPrimitive?.contentOrNull
             ?: obj?.get("error_description")?.jsonPrimitive?.contentOrNull
             ?: obj?.get("msg")?.jsonPrimitive?.contentOrNull
-            ?: obj?.get("error")?.jsonPrimitive?.contentOrNull
+            ?: gotrueError
         val code = when {
+            gotrueError == "invalid_grant" || errorCode == "invalid_grant" -> "invalid_grant"
             raw.status == 401 -> "unauthorized"
             message != null && message.matches(CODE) -> message
-            obj?.get("error_code")?.jsonPrimitive?.contentOrNull != null -> obj["error_code"]!!.jsonPrimitive.content
+            errorCode != null -> errorCode
+            gotrueError != null && gotrueError.matches(CODE) -> gotrueError
             else -> ApiError.INTERNAL
         }
         val status = when (code) {
             "not_member" -> 403
             "group_deleted" -> 410
-            "already_in_family", "already_member", "exists_different", "limit_reached" -> 409
-            "unauthorized", "refresh_invalid" -> 401
+            "already_in_family", "already_member", "exists_different", "limit_reached", "idempotency_key_reused" -> 409
+            "unauthorized", "refresh_invalid", "invalid_grant" -> 401
             "link_not_found", "not_found" -> 404
             else -> raw.status
         }

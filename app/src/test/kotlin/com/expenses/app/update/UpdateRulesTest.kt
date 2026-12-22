@@ -11,7 +11,7 @@ import org.junit.Test
 /** v0.3.3 App update: which version is newer, the once-a-day rule, the store rule and who is offered an update. */
 class UpdateRulesTest {
     private val releaseCert = "11d2e03bb39f17d8545dd77c073bb2c6f63ca898c42cf42878155bec616f9a8b"
-    private val config = UpdateConfig("https://github.com/asadkhan101998/baanto/releases", releaseCert)
+    private val config = UpdateConfig("https://github.com/KartikeyDiyewar/baanto/releases", releaseCert)
     private val app = InstalledApp("com.baanto.app", 6, "0.3.3", setOf(releaseCert), installer = null)
     private val release = ReleaseInfo("com.baanto.app", 7, "0.3.4", 4_200_000, listOf("Faster"))
 
@@ -85,9 +85,9 @@ class UpdateRulesTest {
     }
 
     @Test fun theReleaseUrlsAreTheNewestReleasesFiles() {
-        assertEquals("https://github.com/asadkhan101998/baanto/releases/latest/download/latest.json", config.latestUrl)
-        assertEquals("https://github.com/asadkhan101998/baanto/releases/latest/download/SHA256SUMS", config.sumsUrl)
-        assertEquals("https://github.com/asadkhan101998/baanto/releases/latest/download/baanto.apk", config.apkUrl)
+        assertEquals("https://github.com/KartikeyDiyewar/baanto/releases/latest/download/latest.json", config.latestUrl)
+        assertEquals("https://github.com/KartikeyDiyewar/baanto/releases/latest/download/SHA256SUMS", config.sumsUrl)
+        assertEquals("https://github.com/KartikeyDiyewar/baanto/releases/latest/download/baanto.apk", config.apkUrl)
     }
 
     @Test fun latestJsonIsReadAndCheckedField() {

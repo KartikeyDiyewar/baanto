@@ -71,7 +71,7 @@ private class FakeSource(
 class UpdateCheckerTest {
     private val folder: File = Files.createTempDirectory("update").toFile()
     private val cert = "11d2e03bb39f17d8545dd77c073bb2c6f63ca898c42cf42878155bec616f9a8b"
-    private val config = UpdateConfig("https://github.com/asadkhan101998/baanto/releases", cert)
+    private val config = UpdateConfig("https://github.com/KartikeyDiyewar/baanto/releases", cert)
     private var app = InstalledApp("com.baanto.app", 6, "0.3.3", setOf(cert), installer = "com.google.android.packageinstaller")
     private val release = ReleaseInfo("com.baanto.app", 7, "0.3.4", 9, listOf("Faster"))
     private val clock = HandClock(Instant.parse("2026-11-27T03:42:00Z"))

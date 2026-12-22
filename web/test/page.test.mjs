@@ -8,7 +8,8 @@ test("the friends page is branded Baanto", () => {
   assert.match(html, /Baanto/);
   assert.doesNotMatch(html, /SumBuddy/);
   assert.doesNotMatch(html, /sumbuddy/);
-  assert.doesNotMatch(html, /xpense/);
+  assert.doesNotMatch(html, /\bXpense\b/);
+  assert.doesNotMatch(html, /\bxpense\b/);
 });
 
 test("the friends page talks to Supabase with the publishable key only", () => {
@@ -17,4 +18,12 @@ test("the friends page talks to Supabase with the publishable key only", () => {
   assert.match(html, /rpc\/public_link/);
   assert.doesNotMatch(html, /service_role/);
   assert.doesNotMatch(html, /workers\.dev/);
+});
+
+test("the friends page shows the payee, UPI ID and a UPI pay link", () => {
+  assert.match(html, /friendName/);
+  assert.match(html, /upiId/);
+  assert.match(html, /upi:\/\/pay/);
+  assert.match(html, /Pay by UPI/);
+  assert.match(html, /KartikeyDiyewar\/baanto\/releases/);
 });

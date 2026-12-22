@@ -6,15 +6,24 @@ from `gradle.properties`. Never put a `service_role` or secret key in the app or
 
 ## What is already applied
 
-Migrations in `supabase/migrations/` were applied to the live project:
+These migrations were applied to the live project `xkhwlmkabjqmlsmpejhp`:
 
-- `profiles`, `groups`, `members`, `expenses`, `expense_shares`, `settlements`, `changes`, `links`,
-  `access_ended`, `devices`, `idempotency_keys`
-- RLS enabled and forced on every public table
-- `auth.users` insert trigger that creates a `profiles` row
-- RPCs for groups, splits, family, invites, import, account deletion, and the public pay-link preview
+- `20261221150000_schema.sql`
+- `20261221151000_rls.sql`
+- `20261221152000_rpcs.sql`
+- `20261221153000_ledger_rpcs.sql`
 
-To apply them again on a fresh project:
+They created `profiles`, `groups`, `members`, `expenses`, `expense_shares`, `settlements`, `changes`, `links`,
+`access_ended`, `devices`, `idempotency_keys`, RLS, the `auth.users` profile trigger, and the first RPCs.
+
+## Still to apply on the live project
+
+Apply this new file in the SQL editor (or with `supabase db push`). Do not rewrite the four files above.
+
+- `20261222010000_review_fixes.sql` — simplified transfers, invite and pay-link balances, import batch versions,
+  creator UPI preference, `group_id` checks, `get_me.isNew`, `group_version`, and `run_idempotent`.
+
+To apply every file on a fresh project:
 
 ```bash
 supabase db push --project-ref xkhwlmkabjqmlsmpejhp
@@ -47,3 +56,4 @@ Personal tracking works with no account. Sign-in is only for Groups, Family and 
 
 `web/` is a static Baanto page. Host it on `app.linkHost` and point it at
 `POST /rest/v1/rpc/public_link` with the publishable key. Friends do not sign in.
+`baanto.app` is not serving this page yet: hosting it is a separate step from this repository change.

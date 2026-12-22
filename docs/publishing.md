@@ -38,7 +38,7 @@ as a record.
   is in `GOOGLE_ANDROID_CLIENT_IDS` and on the FCM API key (`docs/server-setup.md` 7.1). A new or rotated key changes
   this (section 9).
 - **Friends' page.** It must be deployed with
-  `APP_DOWNLOAD_URL=https://github.com/asadkhan101998/baanto/releases/latest/download/baanto.apk` and the release
+  `APP_DOWNLOAD_URL=https://github.com/KartikeyDiyewar/baanto/releases/latest/download/baanto.apk` and the release
   certificate in `ANDROID_CERT_SHA256` (`docs/server-setup.md` 4.3), so "Get Baanto" works and links open in the
   app. Check once on a real link that "Get Baanto" opens the GitHub APK.
 
@@ -49,7 +49,7 @@ release"), made from the tracked files with `git archive`, never by copying the 
 the same day. The old private repository keeps the history before that commit and gets no new work.
 
 **Work and releases happen with the public repository as `origin`.** `scripts/release.sh` refuses to build unless
-`origin` is `asadkhan101998/baanto` and already has `HEAD` (`git branch -r --contains HEAD`), and the
+`origin` is `KartikeyDiyewar/baanto` and already has `HEAD` (`git branch -r --contains HEAD`), and the
 `gh release create` command it prints passes `--target` with that commit, so every release tag points at a commit
 anyone can see.
 
@@ -76,7 +76,7 @@ On GitHub, check once:
    `versionName`, so Obtainium and the stores can match tags to versions. `baanto.apk` must be attached to every
    release: the `latest/download/baanto.apk` address on the friends' page and in the README depends on that file
    name.
-6. Open <https://github.com/asadkhan101998/baanto/releases/latest/download/baanto.apk> and check that it serves the
+6. Open <https://github.com/KartikeyDiyewar/baanto/releases/latest/download/baanto.apk> and check that it serves the
    new file (compare its SHA-256 with `SHA256SUMS`).
 7. Change the version in the website's hero line ("Version 0.3.2 · ...", `index.html`), commit and push. If a screen
    shown on the website changed, capture it again in both themes and rebuild the screenshots ("Website" below).
@@ -114,7 +114,7 @@ notification icons). Keep the file names: Orion's listing will link to them on `
 
 ## 3. Obtainium
 
-Nothing to submit. People add the repository URL in Obtainium (Add App > `https://github.com/asadkhan101998/baanto`)
+Nothing to submit. People add the repository URL in Obtainium (Add App > `https://github.com/KartikeyDiyewar/baanto`)
 and it installs and updates from GitHub Releases. Each release has two identical APKs; Obtainium may ask which one to
 use, and either is right. If that confuses people, attach only `baanto.apk` (the friends' page needs that name) and
 leave out `baanto-<version>.apk`.
@@ -168,7 +168,7 @@ whose releases carry APKs. Baanto meets this today. There is no written rule on 
 1. Wait until the eight screenshots are on `main`: the form reads them from the repository.
 2. Install Orion Store from its GitHub releases. Open its submit form: **Submit app** on the Android tab, under the
    category chips (the Guide's "Submit an app" opens the same form). Choose **From repo**.
-3. Paste `https://github.com/asadkhan101998/baanto`: the plain repository URL, never `/releases`.
+3. Paste `https://github.com/KartikeyDiyewar/baanto`: the plain repository URL, never `/releases`.
 4. Check every field against the table below, and change wrong ones in the form.
 5. Generate the issue. Orion opens a pre-filled issue on RookieEnough/Orion-Data, titled
    `App Submission [1 App] - Baanto`, with a JSON block. Submit it from the maintainer's own GitHub account (the
@@ -180,12 +180,12 @@ in the app, so have everything ready first.
 
 | Field | Value | Why |
 |---|---|---|
-| Repo URL | `https://github.com/asadkhan101998/baanto` | The plain URL; the Orion maintainer asks for this. |
+| Repo URL | `https://github.com/KartikeyDiyewar/baanto` | The plain URL; the Orion maintainer asks for this. |
 | Name | `Baanto` | The form fills in `Sumbuddy`. |
 | Category | `Productivity` | Orion has no Finance category; other expense trackers are under Productivity. |
 | Author | `akhilux-design` | Filled in from the repository owner. |
 | Description | the text below | Replaces the GitHub description the form fills in. |
-| Icon URL | `https://raw.githubusercontent.com/asadkhan101998/baanto/main/fastlane/metadata/android/en-US/images/icon.png` | A direct PNG link; the Orion maintainer asks for PNG, not webp. |
+| Icon URL | `https://raw.githubusercontent.com/KartikeyDiyewar/baanto/main/fastlane/metadata/android/en-US/images/icon.png` | A direct PNG link; the Orion maintainer asks for PNG, not webp. |
 | Package name | `com.baanto.app` | The form fills in `com.expenses.app`, the `namespace`, because `applicationId` comes from a Gradle property. With the wrong name Orion never finds the installed app and never offers updates. |
 | Release keyword | `apk`, the default (leave the switch off) | The Orion maintainer asks for `apk` for Android apps (Orion-Data #3164, 2026-11-21). Both identical APKs then show as two "Universal" variants, which is harmless. |
 | Screenshots | `1.png` to `8.png`, filled in from fastlane | At least 3 are needed. Check that the Statistics and card bill ones are there. |
@@ -286,7 +286,7 @@ inclusion and cannot be switched later. To ship the maintainer's signature inste
 (<https://f-droid.org/docs/Reproducible_Builds/>):
 
 - the metadata gets `Binaries:` with a versioned URL, for example
-  `https://github.com/asadkhan101998/baanto/releases/download/v%v/baanto-foss-%v.apk`, and
+  `https://github.com/KartikeyDiyewar/baanto/releases/download/v%v/baanto-foss-%v.apk`, and
   `AllowedAPKSigningKeys: 11d2e03bb39f17d8545dd77c073bb2c6f63ca898c42cf42878155bec616f9a8b`;
 - F-Droid builds the APK, copies the maintainer's signature onto it with `apksigcopier`, and publishes the
   maintainer's APK only when the two match. Otherwise that version is skipped;

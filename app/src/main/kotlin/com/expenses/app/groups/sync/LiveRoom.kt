@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.lifecycle.compose.LifecycleStartEffect
 import com.expenses.app.groups.api.GroupsApi
 import com.expenses.app.groups.data.GroupDao
+import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -15,16 +16,11 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
 /**
- * The live connection of one group (docs/server.md 5.3): while a screen of one group is visible and the app is in the
- * foreground, one WebSocket to `/v1/groups/{gid}/live`. Each time the socket opens (first connect and every
- * reconnect) the group is pulled once: while this phone counted as connected, the server sent it no push, and a
- * change made while the old socket was silently dead reached neither. A `changed` message with a version above the
- * phone's pulls that group; the comparison is [pullChanged]'s, made once the sync in progress has ended, so the many
- * messages of one long push (a Splitwise import notifies the room once per part, docs/server.md 4.17) cost one pull
- * and not one each. `revoked` (or close code 4403) syncs the group list; 4401 (the session ended or the token
- * expired) reconnects with a fresh token. It reconnects with back-off (2 s, 4 s, … 60 s) while the screen stays
- * visible. Other screens rely on push and foreground syncs. A group made on this phone connects only once its create
- * has reached the server (the outbox sent it): the page of a new group opens at once, offline too.
+ * The live connection of one group: while a screen of one group is visible and the app is in the foreground, the
+ * group is pulled once, then a lightweight version check runs every 4 seconds. [SyncEngine.pullChanged] runs only
+ * when the server version is ahead of the phone. Other screens rely on push and foreground syncs. A group made on
+ * this phone connects only once its create has reached the server (the outbox sent it): the page of a new group
+ * opens at once, offline too.
  *
  * Screens use [LiveGroup] rather than calling [open] and [close] themselves.
  *
@@ -74,9 +70,12 @@ class LiveRoom(
             pullGroup(groupId)
             while (isActive && visible.value == groupId) {
                 delay(POLL_MS)
-                val latest = groups.getGroup(groupId)?.latestVersion ?: return
-                pullChanged(groupId, latest + 1)
+                val stored = groups.getGroup(groupId) ?: return
+                val latest = api.groupVersion(groupId) ?: continue
+                if (latest > stored.version) pullChanged(groupId, latest)
             }
+        } catch (e: CancellationException) {
+            throw e
         } catch (_: Exception) {
             // The screen closed, or the local database went away with the process.
         }

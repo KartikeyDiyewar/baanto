@@ -5,6 +5,6 @@
     <string name="app_name">Baanto</string>
     <!-- The public repository, opened by "See the code" on You and What we've read (docs/card-bills.md D25). This is
          the only place the address is written. -->
-    <string name="source_code_url" translatable="false">https://github.com/asadkhan101998/baanto</string>
-    <string name="privacy_policy_url" translatable="false">https://github.com/asadkhan101998/baanto/blob/main/PRIVACY.md</string>
+    <string name="source_code_url" translatable="false">https://github.com/KartikeyDiyewar/baanto</string>
+    <string name="privacy_policy_url" translatable="false">https://github.com/KartikeyDiyewar/baanto/blob/main/PRIVACY.md</string>
 </resources>

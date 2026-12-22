@@ -4,7 +4,7 @@ Last updated: 5 December 2026
 
 Baanto is a free, open-source Android app that tracks your monthly spending from the bank and UPI SMS on your
 phone, and lets you split shared expenses with friends and family. It is made and run by its maintainer
-(<https://github.com/asadkhan101998/baanto>). This policy says what the app and its server do with your information. The
+(<https://github.com/KartikeyDiyewar/baanto>). This policy says what the app and its server do with your information. The
 code that does all of this is public in this repository, so every statement here can be checked.
 
 **In short:** your SMS never leave your phone. Nothing about you is sent anywhere unless you sign in to split. Unless
@@ -153,6 +153,6 @@ repository.
 ## 11. Contact
 
 Email **akhilu.design@gmail.com** for any privacy question or request, such as removing your details. You do not
-need a GitHub account or the app. You can also open an issue at <https://github.com/asadkhan101998/baanto/issues>;
+need a GitHub account or the app. You can also open an issue at <https://github.com/KartikeyDiyewar/baanto/issues>;
 please do not post SMS text, account numbers or other personal details in a public issue. Security problems can be
 reported privately as described in [SECURITY.md](SECURITY.md).

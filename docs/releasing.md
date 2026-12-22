@@ -1,16 +1,16 @@
 # Releasing Baanto
 
 Baanto is not on Google Play (decided 2026-11-20). Each release is a signed APK on GitHub Releases in
-`asadkhan101998/baanto`, which Obtainium and Orion Store read. F-Droid's main repository comes later, with a build
+`KartikeyDiyewar/baanto`, which Obtainium and Orion Store read. F-Droid's main repository comes later, with a build
 without Google Play services and Firebase, which it does not allow. The newest APK is always at
-https://github.com/asadkhan101998/baanto/releases/latest/download/baanto.apk , the address the friends' page uses
+https://github.com/KartikeyDiyewar/baanto/releases/latest/download/baanto.apk , the address the friends' page uses
 for "Get Baanto" (`APP_DOWNLOAD_URL`, `docs/server-setup.md` 4.3), so the page needs no new deploy for a release.
 
 Releases are signed on the maintainer's Mac only. `app/build.gradle.kts` reads the keystore settings from
 `~/.xpense-release/keystore.properties` (or the Gradle property `app.release.keystoreProperties`). Nothing from that
 folder goes into the repository, a log or a chat. Anyone else who builds from source gets an unsigned APK.
 
-From the first public commit on, work and releases happen in a clone of `asadkhan101998/baanto`, with that public
+From the first public commit on, work and releases happen in a clone of `KartikeyDiyewar/baanto`, with that public
 repository as `origin`. A release is built only from a commit `origin` already has, and its tag is made at exactly
 that commit, so the APK always matches source anyone can see.
 
@@ -27,7 +27,7 @@ separate apps and a debug APK can never replace a release install.
 3. Commit on `main` and push it to `origin` (the public repository). The tree must be clean, with no untracked
    files.
 4. Run `scripts/release.sh`. It:
-   - stops unless the tree is clean and on `main`, `origin` is `asadkhan101998/baanto`, and `origin` already has
+   - stops unless the tree is clean and on `main`, `origin` is `KartikeyDiyewar/baanto`, and `origin` already has
      this commit (`git branch -r --contains HEAD`);
    - checks the link hosts (see "App Links" below) and stops if one does not answer as the app needs;
    - runs the JVM tests (`:parser:test :splits:test :splitwise:test :app:testDebugUnitTest`);
@@ -66,7 +66,7 @@ From 0.3.3 the app checks for a new version itself (design v0.3.3 group 09; code
 0.4.0.
 
 - Once a day, while "Check for updates" is on, the app reads
-  `https://github.com/asadkhan101998/baanto/releases/latest/download/latest.json` (no API call, so no rate limit).
+  `https://github.com/KartikeyDiyewar/baanto/releases/latest/download/latest.json` (no API call, so no rate limit).
   `scripts/release.sh` writes it: `{"applicationId", "versionCode", "versionName", "size", "notes"}`, where `notes`
   are the `* ` lines of `fastlane/metadata/android/en-US/changelogs/<versionCode>.txt`. App update shows them under
   WHAT'S NEW as plain text, at most 8 lines and 500 characters: keep the bullets short.

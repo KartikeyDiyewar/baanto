@@ -383,7 +383,7 @@ payment** is a bank debit the person marked as lent.
 ## Distribution and privacy (2026-11-20)
 
 - Baanto is not on Google Play. It is open source (GPL-3.0-or-later) and ships as a signed APK on GitHub Releases
-  (`asadkhan101998/baanto`), which Obtainium and Orion Store read. Checked again on 2026-11-22: Orion Store takes a
+  (`KartikeyDiyewar/baanto`), which Obtainium and Orion Store read. Checked again on 2026-11-22: Orion Store takes a
   submission from its app; F-Droid's main repository needs a build without Google sign-in and Firebase and, since
   2026-10-16, about 3 months of development (about 2027-02-20 at the earliest); IzzyOnDroid is not a target (its AI
   policy, and it refuses a certificate named "Android Debug"); the release certificate's name is an open decision.

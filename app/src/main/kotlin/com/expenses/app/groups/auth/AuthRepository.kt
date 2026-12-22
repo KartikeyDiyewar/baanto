@@ -217,7 +217,7 @@ class AuthRepository(
             accessLoaded = true
         }
         val profile = (api.me() as? ApiResult.Ok)?.value ?: return response
-        val isNew = response.isNew || profile.name.isBlank()
+        val isNew = response.isNew || profile.name.isBlank() || profile.isNew
         return response.copy(user = profile, isNew = isNew)
     }
 
