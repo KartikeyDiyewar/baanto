@@ -445,6 +445,21 @@ data class ActivityExtraFilters(
             ActivityDirectionFilter.DEBIT -> Direction.DEBIT
             ActivityDirectionFilter.CREDIT -> Direction.CREDIT
         }
+
+    /** True when Needs review rows cannot match: they have no category, account, direction or amount. */
+    val hidesReviews: Boolean
+        get() = categories.isNotEmpty() || customCategoryIds.isNotEmpty() ||
+            accountId != null || paidWith != null ||
+            direction != ActivityDirectionFilter.ALL ||
+            minRupees != null || maxRupees != null
+}
+
+/** The month Month view opens on from Activity's tiles. Multi-month ranges open the current month. */
+internal fun ActivityUiState.monthOpenedFromTiles(): YearMonth = when (range.preset) {
+    ActivityDatePreset.LAST_MONTH -> range.from?.let(YearMonth::from) ?: month.minusMonths(1)
+    ActivityDatePreset.THIS_MONTH, ActivityDatePreset.ALL_TIME, ActivityDatePreset.LAST_3_MONTHS,
+    ActivityDatePreset.CUSTOM,
+    -> month
 }
 
 /** The bottom sheet over Activity. */

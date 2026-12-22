@@ -59,7 +59,8 @@ Nothing from the SMS inbox leaves the phone. Only expense entries the user choos
   in whole rupees ("₹", "Rs", commas and paise ignored); with several words, every word must be found. The line under
   the chips counts the matches and adds what they count for the person, as the month counts it (money in, card bill
   payments and ignored ones add nothing; with nothing counted the total is left out). Back closes search. Search
-  reads every stored payment, and also matches the account or instrument.
+  reads Room with the typed words (payee, note, category, amount, account, split bill, lent friend), then
+  `ActivitySearchQuery` refines those matches.
 - **Activity filters and history.** Activity lists the whole stored history in pages of 50, with Load more. Date
   chips are All time, This month, Last month, Last 3 months and Custom. Filters cover category, account or
   instrument, money out or in, amount and sort. The tiles count the chosen range and filters. Waiting imported

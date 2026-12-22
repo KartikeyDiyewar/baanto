@@ -101,7 +101,7 @@ private fun ActivityRoute(
             onEvent = { event ->
                 when (event) {
                     ActivityEvent.AddClicked, ActivityEvent.AddByHandClicked -> onAdd()
-                    ActivityEvent.MonthClicked -> onOpenMonth(shown.range.from?.let { YearMonth.from(it) } ?: shown.month)
+                    ActivityEvent.MonthClicked -> onOpenMonth(shown.monthOpenedFromTiles())
                     is ActivityEvent.ItemClicked -> onOpenItem(event.id)
                     ActivityEvent.ReviewWaitingClicked -> onReviewWaiting()
                     ActivityEvent.ScanOlderClicked -> onScanOlder()

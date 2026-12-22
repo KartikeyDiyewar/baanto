@@ -11,13 +11,15 @@ import com.expenses.app.data.model.ExpenseStatus
  * person typed is written into the SQL text.
  */
 internal object ActivityListSql {
+    /** LIKE arguments bound by [textMatchSql] for one word. */
+    private const val TEXT_LIKES = 11
+
     /** The matching expenses, newest or as [ActivityListQuery.sort] asks, with [ActivityListQuery.limit]. */
     fun list(query: ActivityListQuery): SupportSQLiteQuery {
         val args = mutableListOf<Any>()
         val sql = buildString {
             append("SELECT e.* FROM expenses e ")
-            append("LEFT JOIN accounts a ON a.id = e.accountId ")
-            append("LEFT JOIN custom_categories c ON c.id = e.customCategoryId ")
+            append(joins())
             append("WHERE ")
             append(where(query, args))
             append(" ORDER BY ")
@@ -35,8 +37,7 @@ internal object ActivityListSql {
         val args = mutableListOf<Any>()
         val sql = buildString {
             append("SELECT COUNT(*) FROM expenses e ")
-            append("LEFT JOIN accounts a ON a.id = e.accountId ")
-            append("LEFT JOIN custom_categories c ON c.id = e.customCategoryId ")
+            append(joins())
             append("WHERE ")
             append(where(query, args))
         }
@@ -60,8 +61,7 @@ internal object ActivityListSql {
                     "AS fromSplitsPaise ",
             )
             append("FROM expenses e ")
-            append("LEFT JOIN accounts a ON a.id = e.accountId ")
-            append("LEFT JOIN custom_categories c ON c.id = e.customCategoryId ")
+            append(joins())
             append("WHERE ")
             append(where(query, args))
         }
@@ -143,36 +143,34 @@ internal object ActivityListSql {
         return bits.joinToString(" OR ", prefix = "(", postfix = ")")
     }
 
+    private fun joins(): String =
+        "LEFT JOIN accounts a ON a.id = e.accountId " +
+            "LEFT JOIN custom_categories c ON c.id = e.customCategoryId " +
+            "LEFT JOIN grp_expenses ge ON ge.id = e.groupExpenseId "
+
     private fun searchClause(query: ActivityListQuery, args: MutableList<Any>): String {
         if (query.searchAmountRupees != null && query.searchWords.size <= 1) {
             val amount = query.searchAmountRupees
             val text = query.searchWords.firstOrNull().orEmpty()
             args += amount
             args += amount
-            val like = likeArg(text)
-            args += like
-            args += like
-            args += like
-            args += like
-            args += like
-            args += like
-            args += like
-            args += like
+            args += amount
+            bindTextMatch(args, text)
             categoryNameArgs(query, args, text)
             return "(" +
-                "e.amountMinor / 100 = ? OR e.myShareMinor / 100 = ? OR " +
+                "e.amountMinor / 100 = ? OR e.myShareMinor / 100 = ? OR IFNULL(ge.amountMinor, 0) / 100 = ? OR " +
                 textMatchSql() +
                 categoryNameMatchSql(query, text) +
                 ")"
         }
         return query.searchWords.joinToString(" AND ") { word ->
-            val like = likeArg(word)
-            repeat(8) { args += like }
+            bindTextMatch(args, word)
             val amount = parseWordAmount(word)
             val amountSql = if (amount != null) {
                 args += amount
                 args += amount
-                " OR e.amountMinor / 100 = ? OR e.myShareMinor / 100 = ?"
+                args += amount
+                " OR e.amountMinor / 100 = ? OR e.myShareMinor / 100 = ? OR IFNULL(ge.amountMinor, 0) / 100 = ?"
             } else {
                 ""
             }
@@ -181,6 +179,15 @@ internal object ActivityListSql {
         }
     }
 
+    private fun bindTextMatch(args: MutableList<Any>, text: String) {
+        val like = likeArg(text)
+        repeat(TEXT_LIKES) { args += like }
+    }
+
+    /**
+     * Payee, note, category, account, lent friend and loan note, and a friend who paid a loan back. EXISTS keeps one
+     * row per payment when a credit paid several loans. The SMS text is never read.
+     */
     private fun textMatchSql(): String =
         "LOWER(IFNULL(e.counterparty, '')) LIKE ? ESCAPE '\\' OR " +
             "LOWER(IFNULL(e.counterpartyVpa, '')) LIKE ? ESCAPE '\\' OR " +
@@ -189,7 +196,12 @@ internal object ActivityListSql {
             "LOWER(IFNULL(a.displayName, '')) LIKE ? ESCAPE '\\' OR " +
             "LOWER(IFNULL(a.bank, '')) LIKE ? ESCAPE '\\' OR " +
             "IFNULL(a.last4, '') LIKE ? ESCAPE '\\' OR " +
-            "LOWER(e.paidWith) LIKE ? ESCAPE '\\'"
+            "LOWER(e.paidWith) LIKE ? ESCAPE '\\' OR " +
+            "EXISTS (SELECT 1 FROM lend_loans ll JOIN lend_people lp ON lp.id = ll.personId " +
+            "WHERE ll.expenseId = e.id AND (LOWER(lp.name) LIKE ? ESCAPE '\\' OR LOWER(IFNULL(ll.note, '')) LIKE ? ESCAPE '\\')) OR " +
+            "EXISTS (SELECT 1 FROM lend_repayments lr JOIN lend_loans l2 ON l2.id = lr.loanId " +
+            "JOIN lend_people p2 ON p2.id = l2.personId " +
+            "WHERE lr.creditExpenseId = e.id AND LOWER(p2.name) LIKE ? ESCAPE '\\')"
 
     private fun categoryNameMatchSql(query: ActivityListQuery, word: String): String {
         val cats = matchingCategories(query, word)

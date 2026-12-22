@@ -77,15 +77,13 @@ class ActivityViewModel(
 
     private val todayFlow = now.map { it.atZone(clock.zone).toLocalDate() }.distinctUntilChanged()
 
-    private val searchOpen = search.map { it != null }.distinctUntilChanged()
-
-    private val queryFlow = combine(filter, range, extra, searchOpen, limit) { selected, dates, filters, searching, page ->
-        QueryChoice(selected, dates, filters, if (searching) "" else null, page)
+    private val queryFlow = combine(filter, range, extra, search, limit) { selected, dates, filters, typed, page ->
+        QueryChoice(selected, dates, filters, typed, page)
     }.combine(todayFlow) { choice, today -> choice to choice.toQuery(today, categoryNames, clock.zone) }
 
     private val lists = queryFlow.flatMapLatest { (queryChoice, query) ->
         val choice = Choice(queryChoice.selected, queryChoice.range, queryChoice.extra, queryChoice.typed, null, queryChoice.limit)
-        val searching = queryChoice.typed != null
+        val searching = queryChoice.typed?.let(ActivitySearchQuery::parse) != null
         val read = if (searching) query.copy(limit = ActivityListQuery.NO_LIMIT) else query
         val labels = combine(splitLabels, lendLabels) { split, lend -> split to lend }
         combine(
@@ -120,8 +118,8 @@ class ActivityViewModel(
             fromSplitsPaise = tab.totals.fromSplitsPaise,
             content = tab.content,
             search = typed?.let { ActivitySearch(query = it, found = tab.found.takeIf { _ -> it.isNotBlank() }) },
-            range = range.value,
-            filters = extra.value,
+            range = tab.choice.range,
+            filters = tab.choice.extra,
             sheet = open,
             hasMore = tab.hasMore,
             waitingCount = tab.extras.waitingCount,
@@ -255,15 +253,9 @@ class ActivityViewModel(
         query: ActivitySearchQuery?,
     ): List<ReviewItem> {
         if (selected != ActivityFilter.All) return emptyList()
-        if (choice.extra.activeCount > 0 && choice.extra.sort == ActivityListSort.NEWEST) {
-            if (choice.extra.categories.isNotEmpty() || choice.extra.customCategoryIds.isNotEmpty() ||
-                choice.extra.accountId != null || choice.extra.paidWith != null ||
-                choice.extra.direction != ActivityDirectionFilter.ALL ||
-                choice.extra.minRupees != null || choice.extra.maxRupees != null
-            ) {
-                return emptyList()
-            }
-        }
+        // Needs review rows have no category, account, direction or amount, so any of those filters hides them
+        // whatever the sort is. Sort alone still lists them.
+        if (choice.extra.hidesReviews) return emptyList()
         val from = choice.range.from
         val to = choice.range.to
         return openReviews.filter { item ->
@@ -369,6 +361,12 @@ class ActivityViewModel(
             }
             val from = dates.from?.atStartOfDay(zone)?.toInstant()
             val to = dates.to?.plusDays(1)?.atStartOfDay(zone)?.toInstant()
+            val parsed = typed?.let(ActivitySearchQuery::parse)
+            val words = if (parsed == null) {
+                emptyList()
+            } else {
+                typed.trim().lowercase().split(Regex("\\s+")).filter { it.isNotEmpty() }
+            }
             return ActivityListQuery(
                 statuses = when (selected) {
                     ActivityFilter.Ignored -> listOf(ExpenseStatus.IGNORED)
@@ -390,12 +388,17 @@ class ActivityViewModel(
                 direction = extra.directionOrNull,
                 minAmountMinor = extra.minRupees?.times(100),
                 maxAmountMinor = extra.maxRupees?.times(100)?.plus(99),
-                searchWords = emptyList(),
-                searchAmountRupees = null,
+                searchWords = words,
+                searchAmountRupees = if (parsed == null) {
+                    null
+                } else {
+                    ActivitySearchQuery.parseRupees(typed.trim().lowercase())
+                },
                 matchingCategories = emptyList(),
                 categoryLabels = categoryNames,
                 sort = extra.sort,
-                limit = if (typed != null) ActivityListQuery.NO_LIMIT else limit,
+                // Search reads every SQL match so split bills and lent names can still be refined in memory.
+                limit = if (parsed != null) ActivityListQuery.NO_LIMIT else limit,
             )
         }
     }

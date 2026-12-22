@@ -136,6 +136,7 @@ class ExpenseActivityQueryTest {
         assertEquals(listOf("Swiggy"), repo.observeActivity(query(words = listOf("4521"))).first().map { it.expense.counterparty })
         assertEquals(listOf("Swiggy"), repo.observeActivity(query(words = listOf("hdfc"))).first().map { it.expense.counterparty })
         assertTrue(repo.observeActivity(query(words = listOf("zomato"))).first().isEmpty())
+        assertEquals(1, repo.observeActivityCount(query(words = listOf("swig"))).first())
     }
 
     @Test fun sortOrdersNewestOldestAndAmount() = runTest {

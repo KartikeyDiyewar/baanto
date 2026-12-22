@@ -29,6 +29,10 @@ import com.expenses.app.data.model.ReadOutcome
 import com.expenses.app.data.model.ReadSms
 import com.expenses.app.data.model.ReviewItem
 import com.expenses.app.data.model.SmsKey
+import com.expenses.app.groups.data.GroupExpenseEntity
+import com.expenses.app.lend.LendPerson
+import com.expenses.app.lend.Loan
+import com.expenses.app.lend.LoanRepayment
 import com.expenses.parser.Direction
 import java.time.Instant
 import java.time.LocalDate
@@ -276,15 +280,30 @@ interface ExpenseDao {
      * relations load each row's account and own category.
      */
     @Transaction
-    @RawQuery(observedEntities = [Expense::class, Account::class, CustomCategory::class])
+    @RawQuery(
+        observedEntities = [
+            Expense::class, Account::class, CustomCategory::class, GroupExpenseEntity::class,
+            Loan::class, LendPerson::class, LoanRepayment::class,
+        ],
+    )
     fun observeActivity(query: SupportSQLiteQuery): Flow<List<ExpenseWithAccount>>
 
     /** How many payments [query] matches ([ActivityListSql.count]). */
-    @RawQuery(observedEntities = [Expense::class, Account::class, CustomCategory::class])
+    @RawQuery(
+        observedEntities = [
+            Expense::class, Account::class, CustomCategory::class, GroupExpenseEntity::class,
+            Loan::class, LendPerson::class, LoanRepayment::class,
+        ],
+    )
     fun observeActivityCount(query: SupportSQLiteQuery): Flow<Int>
 
     /** Counted spending of the payments [query] matches ([ActivityListSql.totals]). */
-    @RawQuery(observedEntities = [Expense::class, Account::class, CustomCategory::class])
+    @RawQuery(
+        observedEntities = [
+            Expense::class, Account::class, CustomCategory::class, GroupExpenseEntity::class,
+            Loan::class, LendPerson::class, LoanRepayment::class,
+        ],
+    )
     fun observeActivityTotals(query: SupportSQLiteQuery): Flow<ActivityListTotals>
 
     /**
