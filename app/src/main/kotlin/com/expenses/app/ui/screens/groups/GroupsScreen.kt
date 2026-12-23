@@ -1,6 +1,19 @@
 package com.expenses.app.ui.screens.groups
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.calculateEndPadding
@@ -24,6 +37,9 @@ import androidx.compose.ui.unit.dp
 import com.expenses.app.R
 import com.expenses.app.ui.motion.AnimatedItem
 import com.expenses.app.ui.components.AppButton
+import com.expenses.app.ui.components.Avatar
+import com.expenses.app.ui.components.ButtonStyle
+import com.expenses.app.ui.components.SegmentedToggleThree
 import com.expenses.app.ui.components.BalanceCard
 import com.expenses.app.ui.components.BalanceCardTone
 import com.expenses.app.ui.components.BalanceRow
@@ -34,13 +50,13 @@ import com.expenses.app.ui.components.InfoRow
 import com.expenses.app.ui.components.PlaceholderCard
 import com.expenses.app.ui.components.PlaceholderRow
 import com.expenses.app.ui.components.PlaceholderRowCount
-import com.expenses.app.ui.components.SectionLabel
 import com.expenses.app.ui.components.TabHeader
 import com.expenses.app.ui.components.core.AppText
 import com.expenses.app.ui.format.formatRupees
 import com.expenses.app.ui.icons.AppIcon
 import com.expenses.app.ui.screens.signin.GoogleButton
 import com.expenses.app.ui.theme.AppTheme
+import com.expenses.app.ui.theme.Radius
 import com.expenses.app.ui.theme.Space
 import java.text.BreakIterator
 import kotlin.math.abs
@@ -50,6 +66,9 @@ private val RowGap = Space.s8
 
 /** Extra space added on top of [RowGap] where a new part of the body starts, so parts are 12dp apart. */
 private val PartGap = Space.s12 - RowGap
+
+/** How strongly a group card's outline shows its green or red. */
+private const val OutlineAlpha = 0.6f
 
 /** The header's height in the design (52): the height of the "+ New" button, kept on 39 where there is none. */
 private val HeaderHeight = 52.dp
@@ -75,11 +94,12 @@ fun GroupsScreen(
     contentPadding: PaddingValues = PaddingValues(),
     onEvent: (GroupsEvent) -> Unit = {},
 ) {
+    var tab by rememberSaveable { mutableStateOf(GroupsTab.Groups) }
     GroupsBody(contentPadding, modifier) {
         when (state) {
             is GroupsUiState.Loaded -> {
                 header(onEvent)
-                loadedContent(state, onEvent)
+                loadedContent(state, tab, { tab = it }, onEvent)
             }
             GroupsUiState.Empty -> {
                 header(onEvent)
@@ -190,42 +210,50 @@ private fun LazyListScope.notSignedInContent(onEvent: (GroupsEvent) -> Unit) {
     }
 }
 
-/** The overall balance card, the groups, and the friends under their heading. */
-private fun LazyListScope.loadedContent(state: GroupsUiState.Loaded, onEvent: (GroupsEvent) -> Unit) {
+/**
+ * The overall balance card, then the toggle between the person's groups, what is still to settle (groups and friends
+ * with money owed either way) and the friends, and the chosen list.
+ */
+private fun LazyListScope.loadedContent(
+    state: GroupsUiState.Loaded,
+    tab: GroupsTab,
+    onTab: (GroupsTab) -> Unit,
+    onEvent: (GroupsEvent) -> Unit,
+) {
     item(key = "overall") {
         AnimatedItem {
             OverallCard(state, Modifier.padding(top = PartGap))
         }
     }
-    itemsIndexed(state.groups, key = { _, group -> "group-${group.id}" }) { index, group ->
+    item(key = "tabs") {
         AnimatedItem {
-            val detail = stringResource(
-                R.string.groups_row_detail,
-                pluralStringResource(R.plurals.groups_row_people, group.memberCount, group.memberCount),
-                balanceWord(group.balancePaise),
-            )
-            BalanceRow(
-                name = group.name,
-                detail = detail,
-                amount = signedAmount(group.balancePaise),
-                initial = initialOf(group.name),
-                modifier = if (index == 0) Modifier.padding(top = PartGap) else Modifier,
-                direction = directionOf(group.balancePaise),
-                avatarColor = group.avatarColor,
-                onClick = { onEvent(GroupsEvent.GroupClicked(group.id)) },
+            SegmentedToggleThree(
+                labels = listOf(
+                    stringResource(R.string.groups_tab_groups),
+                    stringResource(R.string.groups_tab_settle),
+                    stringResource(R.string.groups_friends),
+                ),
+                selected = tab.ordinal,
+                onSelect = { onTab(GroupsTab.entries[it]) },
+                modifier = Modifier.fillMaxWidth().padding(top = PartGap),
             )
         }
     }
-    if (state.friends.isNotEmpty()) {
-        item(key = "friends-label") {
+    val groups = if (tab == GroupsTab.ToSettle) state.groups.filter { it.balancePaise != 0L } else state.groups
+    val friends = if (tab == GroupsTab.ToSettle) state.friends.filter { it.balancePaise != 0L } else state.friends
+    if (tab != GroupsTab.Friends) {
+        itemsIndexed(groups, key = { _, group -> "group-${group.id}" }) { index, group ->
             AnimatedItem {
-                SectionLabel(
-                    text = stringResource(R.string.groups_friends),
-                    modifier = Modifier.padding(top = PartGap),
+                GroupCard(
+                    group = group,
+                    modifier = if (index == 0) Modifier.padding(top = PartGap) else Modifier,
+                    onOpen = { onEvent(GroupsEvent.GroupClicked(group.id)) },
                 )
             }
         }
-        itemsIndexed(state.friends, key = { _, friend -> "friend-${friend.id}" }) { index, friend ->
+    }
+    if (tab != GroupsTab.Groups) {
+        itemsIndexed(friends, key = { _, friend -> "friend-${friend.id}" }) { index, friend ->
             AnimatedItem {
                 BalanceRow(
                     name = friend.name,
@@ -239,6 +267,88 @@ private fun LazyListScope.loadedContent(state: GroupsUiState.Loaded, onEvent: (G
                     onClick = friend.groupId?.let { groupId -> { onEvent(GroupsEvent.FriendClicked(groupId)) } },
                 )
             }
+        }
+    }
+    val nothingShown = when (tab) {
+        GroupsTab.Groups -> groups.isEmpty()
+        GroupsTab.ToSettle -> groups.isEmpty() && friends.isEmpty()
+        GroupsTab.Friends -> friends.isEmpty()
+    }
+    if (nothingShown) {
+        item(key = "nothing-${tab.name}") {
+            AnimatedItem {
+                val (title, body) = when (tab) {
+                    GroupsTab.Groups -> R.string.groups_none_groups_title to R.string.groups_none_groups_body
+                    GroupsTab.ToSettle -> R.string.groups_none_settle_title to R.string.groups_none_settle_body
+                    GroupsTab.Friends -> R.string.groups_none_friends_title to R.string.groups_none_friends_body
+                }
+                InfoRow(
+                    title = stringResource(title),
+                    subtitle = stringResource(body),
+                    modifier = Modifier.padding(top = PartGap),
+                    icon = if (tab == GroupsTab.ToSettle) AppIcon.CheckCircle else AppIcon.Users,
+                )
+            }
+        }
+    }
+}
+
+/** The lists the loaded Groups tab can show, in the toggle's order. */
+private enum class GroupsTab { Groups, ToSettle, Friends }
+
+/**
+ * One group as a card: its avatar, name, how many people are in it, and where the person stands in words ("You get back
+ * ₹4,250", "You owe ₹1,820", "All settled"), so the green or red tint and outline never say it alone. A group with money
+ * owed either way has a Settle up button; the card and the button both open the group, where settling happens.
+ */
+@Composable
+private fun GroupCard(group: GroupBalance, onOpen: () -> Unit, modifier: Modifier = Modifier) {
+    val colors = AppTheme.colors
+    val balance = group.balancePaise
+    val status = when {
+        balance > 0 -> stringResource(R.string.groups_card_get_back, formatRupees(balance))
+        balance < 0 -> stringResource(R.string.groups_card_owe, formatRupees(abs(balance)))
+        else -> stringResource(R.string.groups_card_settled)
+    }
+    val statusColor = when {
+        balance > 0 -> colors.statusPositive
+        balance < 0 -> colors.statusNegative
+        else -> colors.textSecondary
+    }
+    val tint = when {
+        balance > 0 -> colors.brandSoft
+        balance < 0 -> colors.statusNegativeSoft
+        else -> colors.bgSurface
+    }
+    val shape = RoundedCornerShape(Radius.lg)
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(Brush.horizontalGradient(listOf(tint, colors.bgSurface)))
+            .border(1.dp, if (balance == 0L) colors.borderSubtle else statusColor.copy(alpha = OutlineAlpha), shape)
+            .clickable(role = Role.Button, onClick = onOpen)
+            .padding(Space.s12),
+        horizontalArrangement = Arrangement.spacedBy(Space.s12),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Avatar(initial = initialOf(group.name), color = group.avatarColor)
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.s2)) {
+            AppText(text = group.name, style = AppTheme.type.title, color = colors.textPrimary, maxLines = 2)
+            AppText(
+                text = pluralStringResource(R.plurals.groups_row_people, group.memberCount, group.memberCount),
+                style = AppTheme.type.caption,
+                color = colors.textSecondary,
+            )
+            AppText(text = status, style = AppTheme.type.bodyMStrong, color = statusColor)
+        }
+        if (balance != 0L) {
+            AppButton(
+                label = stringResource(R.string.grouppage_settle_up),
+                onClick = onOpen,
+                style = if (balance < 0) ButtonStyle.Primary else ButtonStyle.Secondary,
+                size = ButtonSize.Medium,
+            )
         }
     }
 }

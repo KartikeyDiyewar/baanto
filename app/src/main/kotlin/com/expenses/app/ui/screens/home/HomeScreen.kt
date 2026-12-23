@@ -9,6 +9,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -21,6 +23,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
@@ -60,6 +63,7 @@ import com.expenses.app.ui.components.LocalSelfPhoto
 import com.expenses.app.ui.components.MonthRingData
 import com.expenses.app.ui.components.OnRaisedSurface
 import com.expenses.app.ui.components.PlaceholderCard
+import com.expenses.app.ui.components.ProgressBar
 import com.expenses.app.ui.components.SectionLabel
 import com.expenses.app.ui.components.SegmentedToggle
 import com.expenses.app.ui.components.SegmentedToggleSide
@@ -70,6 +74,7 @@ import com.expenses.app.ui.components.StatTileTone
 import com.expenses.app.ui.components.Tag
 import com.expenses.app.ui.components.TagTone
 import com.expenses.app.ui.components.core.AppText
+import com.expenses.app.ui.components.core.IconBubble
 import com.expenses.app.ui.components.core.RaisedSurface
 import com.expenses.app.ui.format.formatRupees
 import com.expenses.app.ui.format.readAs
@@ -89,6 +94,22 @@ import java.time.format.DateTimeFormatter
 
 /** Width of the yellow outline of the payment and tip cards. Figma counts it as layout, inside the 16 padding. */
 private val HighlightBorderWidth = 2.dp
+
+/** The logo tile at the start of Home's header. */
+private val LogoSize = 40.dp
+
+/** The avatar inside the name chip at the end of Home's header. */
+private val ChipAvatarSize = 32.dp
+
+/** The name chip gives a long name at most this width; the rest is cut with an ellipsis. */
+private val ChipNameMaxWidth = 140.dp
+
+/** The rounded square behind a quick action's 3D icon, and the icon in it. */
+private val QuickIconBubbleSize = 40.dp
+private val QuickIconSize = 28.dp
+
+/** A card bill card's share of the row's width when more than one bill is due, so the next one peeks in. */
+private const val CardBillPeekFraction = 0.78f
 
 /** The line between the payment's actions and "Review all" (Figma 1). */
 private val DividerHeight = 1.dp
@@ -173,7 +194,16 @@ fun HomeScreen(
                     BalanceCard(
                         label = if (caption != null) familySpentLabel(caption, month) else stringResource(R.string.home_spent_label, month),
                         amount = formatRupees(state.spentMinor),
-                        caption = if (caption != null) familyCaptionText(caption) else stringResource(state.content.spentCaption),
+                        caption = when {
+                            caption != null -> familyCaptionText(caption)
+                            // Personal and Splits in words when part of the month is the person's share of splits.
+                            state.splitShareMinor > 0 && state.view == HomeView.Me -> stringResource(
+                                R.string.home_spent_breakdown,
+                                formatRupees((state.spentMinor - state.splitShareMinor).coerceAtLeast(0)),
+                                formatRupees(state.splitShareMinor),
+                            )
+                            else -> stringResource(state.content.spentCaption)
+                        },
                         onClick = { onEvent(HomeEvent.SpentClicked) },
                         fadeKey = state.view,
                         ring = state.ringAmounts.takeIf { it.isNotEmpty() }?.let { MonthRingData(it, ringDescription) },
@@ -181,6 +211,10 @@ fun HomeScreen(
                     )
                 }
             }
+        }
+        if (state.content is HomeContent.Tracking && state.view == HomeView.Me) {
+            item(key = "quick-actions-label") { AnimatedItem { SectionLabel(text = stringResource(R.string.home_quick_title)) } }
+            item(key = "quick-actions") { AnimatedItem { QuickActions(onEvent = onEvent) } }
         }
         state.familyCard?.let { card ->
             item(key = "family-card") { AnimatedItem { FamilyCardView(card = card, onEvent = onEvent) } }
@@ -244,10 +278,12 @@ private fun LazyListScope.trackingItems(
     }
     if (cardBills.isNotEmpty()) {
         item(key = "card-bills-label") { AnimatedItem { SectionLabel(text = stringResource(R.string.cardbill_home_label)) } }
-        item(key = "card-bills") { AnimatedItem { CardBillsCard(bills = cardBills, onOpen = { onEvent(HomeEvent.OpenCardBill(it)) }) } }
+        item(key = "card-bills") { AnimatedItem { CardBillsRow(bills = cardBills, onOpen = { onEvent(HomeEvent.OpenCardBill(it)) }) } }
     }
     lentItems(lent, onEvent)
-    item(key = "latest-header") { AnimatedItem { LatestHeader(onAdd = { onEvent(HomeEvent.AddExpense) }) } }
+    if (content.latest.isNotEmpty()) {
+        item(key = "latest-label") { AnimatedItem { SectionLabel(text = stringResource(R.string.home_latest_title)) } }
+    }
     expenseItems(content.latest, onEvent)
 }
 
@@ -347,8 +383,9 @@ private fun SeenAt.label(): String = when (this) {
 }
 
 /**
- * The top row: the avatar, "Hey <name>" over today's date, and the Me or Family toggle at the end. Without a name
- * the greeting reads "Hey there" and the avatar is left out.
+ * The top of Home: the logo tile with the app name and tagline, the name chip ("Hey <name>" with the avatar) at the
+ * end, and under them today's date with the Me or Family toggle. Without a name the chip reads "Hey there" without an
+ * avatar.
  *
  * @param user who the greeting is for.
  * @param today today's date.
@@ -358,55 +395,78 @@ private fun SeenAt.label(): String = when (this) {
 @Composable
 private fun Greeting(user: HomeUser, today: LocalDate, view: HomeView, onViewChange: (HomeView) -> Unit) {
     val colors = AppTheme.colors
-    Column(verticalArrangement = Arrangement.spacedBy(Space.s8)) {
+    Column(verticalArrangement = Arrangement.spacedBy(Space.s12)) {
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
+            horizontalArrangement = Arrangement.spacedBy(Space.s12),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            Box(
+                modifier = Modifier
+                    .size(LogoSize)
+                    .clip(RoundedCornerShape(Radius.md))
+                    .background(Brush.linearGradient(listOf(colors.brandPrimary, colors.brandEdge))),
+                contentAlignment = Alignment.Center,
+            ) {
+                AppText(text = "B", style = AppTheme.type.headingM, color = Glass.logoInk)
+            }
+            Column(modifier = Modifier.weight(1f)) {
+                AppText(
+                    text = stringResource(R.string.app_name),
+                    style = AppTheme.type.headingM,
+                    color = colors.textPrimary,
+                    maxLines = 1,
+                )
+                AppText(
+                    text = stringResource(R.string.home_tagline),
+                    style = AppTheme.type.caption,
+                    color = colors.textSecondary,
+                    maxLines = 1,
+                )
+            }
+            val name = user.firstName
+            val chipShape = RoundedCornerShape(Radius.full)
             Row(
                 modifier = Modifier
-                    .clip(RoundedCornerShape(Radius.full))
-                    .background(
-                        Brush.horizontalGradient(
-                            if (colors.isDark) listOf(Glass.darkChipStart, Glass.darkChipEnd)
-                            else listOf(colors.brandSoft, colors.bgSurface),
-                        ),
-                    )
-                    .border(
-                        1.dp,
-                        Brush.horizontalGradient(
-                            listOf(colors.brandPrimary.copy(alpha = 0.55f), colors.accentYellow.copy(alpha = 0.45f)),
-                        ),
-                        RoundedCornerShape(Radius.full),
-                    )
-                    .padding(horizontal = Space.s12, vertical = Space.s4),
+                    .clip(chipShape)
+                    .background(colors.bgSurface)
+                    .border(1.dp, colors.borderSubtle, chipShape)
+                    .padding(start = if (name != null) Space.s4 else Space.s12, end = Space.s12, top = Space.s4, bottom = Space.s4),
                 horizontalArrangement = Arrangement.spacedBy(Space.s8),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(20.dp)
-                        .clip(RoundedCornerShape(6.dp))
-                        .background(
-                            Brush.linearGradient(
-                                colors = listOf(colors.brandPrimary, colors.accentYellow),
-                            ),
-                        ),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    AppText(
-                        text = "B",
-                        style = AppTheme.type.label,
-                        color = Glass.logoInk,
+                if (name != null) {
+                    Avatar(
+                        initial = name.take(1).uppercase(),
+                        color = user.avatarColor,
+                        size = ChipAvatarSize,
+                        photo = LocalSelfPhoto.current,
                     )
                 }
                 AppText(
-                    text = stringResource(R.string.app_name),
-                    style = AppTheme.type.title,
+                    text = if (name != null) {
+                        stringResource(R.string.home_greeting, name)
+                    } else {
+                        stringResource(R.string.home_greeting_no_name)
+                    },
+                    style = AppTheme.type.bodyMStrong,
+                    modifier = Modifier.widthIn(max = ChipNameMaxWidth).semantics { heading() },
                     color = colors.textPrimary,
+                    maxLines = 1,
                 )
             }
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(Space.s12),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            AppText(
+                text = todayLabel(today),
+                style = AppTheme.type.caption,
+                modifier = Modifier.weight(1f),
+                color = colors.textSecondary,
+            )
             SegmentedToggle(
                 left = stringResource(R.string.home_view_me),
                 right = stringResource(R.string.home_view_family),
@@ -416,29 +476,51 @@ private fun Greeting(user: HomeUser, today: LocalDate, view: HomeView, onViewCha
                 },
             )
         }
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(Space.s12),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            val name = user.firstName
-            if (name != null) {
-                Avatar(initial = name.take(1).uppercase(), color = user.avatarColor, photo = LocalSelfPhoto.current)
-            }
-            Column(modifier = Modifier.weight(1f)) {
-                AppText(
-                    text = if (name != null) {
-                        stringResource(R.string.home_greeting, name)
-                    } else {
-                        stringResource(R.string.home_greeting_no_name)
-                    },
-                    style = AppTheme.type.headingM,
-                    modifier = Modifier.semantics { heading() },
-                    color = colors.textPrimary,
-                )
-                AppText(text = todayLabel(today), style = AppTheme.type.caption, color = colors.textSecondary)
-            }
-        }
+    }
+}
+
+/**
+ * QUICK ACTIONS under the spent card on the Me side while tracking: four tiles that reach what Home already offers in
+ * one tap. Add bill adds an expense by hand, Split a bill opens Groups, Insights opens Statistics on this month and This
+ * month opens Month view. Each tile names its action in words under a 3D icon and is at least 48dp tall.
+ */
+@Composable
+private fun QuickActions(onEvent: (HomeEvent) -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(Space.s8),
+    ) {
+        val tile = Modifier.weight(1f)
+        QuickAction(AppIcon.Plus, stringResource(R.string.home_quick_add), tile) { onEvent(HomeEvent.AddExpense) }
+        QuickAction(AppIcon.Split, stringResource(R.string.home_quick_split), tile) { onEvent(HomeEvent.SplitTotalsClicked) }
+        QuickAction(AppIcon.Chart, stringResource(R.string.home_quick_insights), tile) { onEvent(HomeEvent.StatisticsClicked) }
+        QuickAction(AppIcon.Calendar, stringResource(R.string.home_quick_month), tile) { onEvent(HomeEvent.SpentClicked) }
+    }
+}
+
+/** One tile of [QuickActions]: the 3D [icon] on `color/brand/soft` over its [label], on the surface card look. */
+@Composable
+private fun QuickAction(icon: AppIcon, label: String, modifier: Modifier, onClick: () -> Unit) {
+    val colors = AppTheme.colors
+    val shape = RoundedCornerShape(Radius.lg)
+    Column(
+        modifier = modifier
+            .defaultMinSize(minHeight = Space.s48)
+            .clip(shape)
+            .background(colors.bgSurface)
+            .border(1.dp, colors.borderSubtle, shape)
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = Space.s4, vertical = Space.s12),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(Space.s8),
+    ) {
+        IconBubble(icon = icon, size = QuickIconBubbleSize, iconSize = QuickIconSize, background = colors.brandSoft)
+        AppText(
+            text = label,
+            style = AppTheme.type.caption,
+            color = colors.textPrimary,
+            textAlign = TextAlign.Center,
+        )
     }
 }
 
@@ -590,21 +672,22 @@ private fun DetectedPaymentCard(payment: DetectedPayment, onEvent: (HomeEvent) -
             }
         }
         EqualActions(spacing = Space.s8) {
-            AppButton(
-                label = stringResource(R.string.home_detected_add),
-                onClick = { onEvent(HomeEvent.AddDetectedPayment(payment.id)) },
-                style = ButtonStyle.Primary,
-                size = ButtonSize.Medium,
-            )
-            // A card bill payment is not spending, so it is not split: Add and Ignore only.
+            // Splitting is what Baanto is for, so Split leads; a card bill payment is not spending and is not split:
+            // Add (then the main action) and Ignore only.
             if (payment.splittable) {
                 AppButton(
                     label = stringResource(R.string.home_detected_split),
                     onClick = { onEvent(HomeEvent.SplitDetectedPayment(payment.id)) },
-                    style = ButtonStyle.Secondary,
+                    style = ButtonStyle.Primary,
                     size = ButtonSize.Medium,
                 )
             }
+            AppButton(
+                label = stringResource(R.string.home_detected_add),
+                onClick = { onEvent(HomeEvent.AddDetectedPayment(payment.id)) },
+                style = if (payment.splittable) ButtonStyle.Secondary else ButtonStyle.Primary,
+                size = ButtonSize.Medium,
+            )
             AppButton(
                 label = stringResource(R.string.home_detected_ignore),
                 onClick = { onEvent(HomeEvent.IgnoreDetectedPayment(payment.id)) },
@@ -769,28 +852,6 @@ private fun SplitTotalTiles(totals: SplitTotals, onClick: () -> Unit) {
 }
 
 /**
- * The LATEST heading with the "+ Add" button at the end.
- *
- * @param onAdd called by "+ Add".
- */
-@Composable
-private fun LatestHeader(onAdd: () -> Unit) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        SectionLabel(text = stringResource(R.string.home_latest_title))
-        AppButton(
-            label = stringResource(R.string.home_latest_add),
-            onClick = onAdd,
-            style = ButtonStyle.Ghost,
-            size = ButtonSize.Medium,
-        )
-    }
-}
-
-/**
  * The empty state for a fresh start, with the button that adds the first expense by hand.
  *
  * @param onAdd called by "Add one by hand".
@@ -813,35 +874,65 @@ private fun StartFreshState(onAdd: () -> Unit) {
 }
 
 /**
- * The CARD BILLS list card (design 02-everyday/145; docs/card-bills.md 2.4): one Info Row per card, "HDFC Millennia
- * bill" / "₹24,300 due in 5 days · friends owe ₹8,200". A row opens the Card bill view.
+ * CARD BILLS (docs/card-bills.md 2.4) as a row of cards that scrolls sideways: the 3D card icon with "HDFC Millennia
+ * bill", the amount, when it is due in words ("Bill due in 5 days", "Bill was due 14 Nov"), and, when friends owe part
+ * of it, a bar of what they owe of the bill with "Friends owe you ₹8,200 of this". One bill fills the width; with more,
+ * the next card peeks in. A card opens the Card bill view.
  */
 @Composable
-private fun CardBillsCard(bills: List<CardBillSummary>, onOpen: (Long) -> Unit) {
-    SurfaceCard {
-        bills.forEach { bill ->
-            InfoRow(
-                title = stringResource(R.string.cardbill_home_title, bill.cardName ?: stringResource(R.string.onboarding_account_credit_card)),
-                subtitle = cardBillLine(bill),
-                icon = AppIcon.Card,
+private fun CardBillsRow(bills: List<CardBillSummary>, onOpen: (Long) -> Unit) {
+    LazyRow(horizontalArrangement = Arrangement.spacedBy(Space.s12)) {
+        items(bills, key = { it.billId }) { bill ->
+            SurfaceCard(
+                modifier = Modifier.fillParentMaxWidth(if (bills.size == 1) 1f else CardBillPeekFraction),
                 onClick = { onOpen(bill.billId) },
-            )
+            ) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(Space.s12),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    IconBubble(icon = AppIcon.Card)
+                    AppText(
+                        text = stringResource(
+                            R.string.cardbill_home_title,
+                            bill.cardName ?: stringResource(R.string.onboarding_account_credit_card),
+                        ),
+                        style = AppTheme.type.title,
+                        modifier = Modifier.weight(1f),
+                        color = AppTheme.colors.textPrimary,
+                        maxLines = 2,
+                    )
+                }
+                Column(verticalArrangement = Arrangement.spacedBy(Space.s4)) {
+                    AppText(text = formatRupees(bill.totalMinor), style = AppTheme.type.amountM, color = AppTheme.colors.textPrimary)
+                    cardBillDue(bill)?.let { due ->
+                        AppText(
+                            text = due,
+                            style = AppTheme.type.caption,
+                            color = if (bill.state is BillState.Overdue) AppTheme.colors.statusNegative else AppTheme.colors.textSecondary,
+                        )
+                    }
+                }
+                if (bill.friendsMinor > 0) {
+                    ProgressBar(done = bill.friendsMinor, total = bill.totalMinor)
+                    AppText(
+                        text = stringResource(R.string.cardbill_friends_owe, formatRupees(bill.friendsMinor)),
+                        style = AppTheme.type.caption,
+                        color = AppTheme.colors.textSecondary,
+                    )
+                }
+            }
         }
     }
 }
 
-/** "₹24,300 due in 5 days", "₹24,300 was due 14 Nov", "₹24,300 to pay", then " · friends owe ₹8,200" when they do. */
+/** "Bill due in 5 days", "Bill due today", "Bill due tomorrow" or "Bill was due 14 Nov"; null when the SMS gave no date. */
 @Composable
-private fun cardBillLine(bill: CardBillSummary): String {
-    val amount = formatRupees(bill.totalMinor)
-    val line = when (val state = bill.state) {
-        is BillState.DueIn -> pluralStringResource(R.plurals.cardbill_home_due_in, state.days, amount, state.days)
-        BillState.DueToday -> stringResource(R.string.cardbill_home_due_today, amount)
-        BillState.DueTomorrow -> stringResource(R.string.cardbill_home_due_tomorrow, amount)
-        is BillState.Overdue -> stringResource(R.string.cardbill_home_was_due, amount, dayMonth(state.dueDate))
-        // Paid bills are not on Home; the line still reads as a bill to pay.
-        BillState.NoDate, is BillState.Paid -> stringResource(R.string.cardbill_home_no_date, amount)
-    }
-    return if (bill.friendsMinor > 0) stringResource(R.string.cardbill_home_friends, line, formatRupees(bill.friendsMinor)) else line
+private fun cardBillDue(bill: CardBillSummary): String? = when (val state = bill.state) {
+    is BillState.DueIn -> pluralStringResource(R.plurals.cardbill_due_in, state.days, state.days)
+    BillState.DueToday -> stringResource(R.string.cardbill_due_today)
+    BillState.DueTomorrow -> stringResource(R.string.cardbill_due_tomorrow)
+    is BillState.Overdue -> stringResource(R.string.cardbill_was_due, dayMonth(state.dueDate))
+    // Paid bills are not on Home.
+    BillState.NoDate, is BillState.Paid -> null
 }
-

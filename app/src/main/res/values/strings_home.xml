@@ -64,9 +64,21 @@
     <!-- Not in the design: what tapping a split tile does, for screen readers. It opens the Groups tab. -->
     <string name="home_open_groups">See your groups</string>
 
+    <!-- Header under the app name. -->
+    <string name="home_tagline">Smart expense splitting</string>
+
+    <!-- The spent card's caption when part of the month is the person's share of splits. %1$s is the rest, %2$s the share. -->
+    <string name="home_spent_breakdown">Personal %1$s · Splits %2$s</string>
+
+    <!-- Quick actions under the spent card. Short: four sit side by side. -->
+    <string name="home_quick_title">Quick actions</string>
+    <string name="home_quick_add">Add bill</string>
+    <string name="home_quick_split">Split a bill</string>
+    <string name="home_quick_insights">Insights</string>
+    <string name="home_quick_month">This month</string>
+
     <!-- Latest expenses. -->
     <string name="home_latest_title">Latest</string>
-    <string name="home_latest_add">+ Add</string>
     <string name="home_add_expense">Add expense</string>
 
     <!-- Start fresh empty state. -->

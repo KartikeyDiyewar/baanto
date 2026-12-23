@@ -405,6 +405,7 @@ class HomeViewModel(
             ringAmounts = if (family) emptyList() else ringAmountsOf(thisMonth.added),
             // Loans are the person's own: on the Me side only, while something is still to come back (C 50).
             lent = side.lent.takeIf { !family && it.stillOutMinor > 0 }?.let { LentEntry(it.stillOutMinor, it.openPeople, it.onlyOpenName) },
+            splitShareMinor = if (family) 0 else splitShareOf(thisMonth.added),
         )
     }
 
@@ -461,6 +462,10 @@ class HomeViewModel(
      * The month ring's amounts on the Me side from the month's ADDED expenses [added]: Statistics' This month for Me
      * (`StatsBuilder`), the person's share of each counted rupee debit, one amount a category or own category.
      */
+    /** The person's share of this month's split payments, as Statistics counts spending (the Personal and Splits line). */
+    private fun splitShareOf(added: List<ExpenseWithAccount>): Long =
+        added.filter { StatsBuilder.counts(it.expense) && it.expense.groupExpenseId != null }.sumOf { it.expense.myShareMinor }
+
     private fun ringAmountsOf(added: List<ExpenseWithAccount>): List<Long> = StatsBuilder.categoriesOf(
         added.filter { StatsBuilder.counts(it.expense) }
             .map { Triple(it.expense.category, it.customCategory, it.expense.myShareMinor) },
