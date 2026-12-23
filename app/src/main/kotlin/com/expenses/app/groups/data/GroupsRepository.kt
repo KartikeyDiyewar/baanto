@@ -140,6 +140,9 @@ class GroupsRepository(
                 myNetMinor = data.balances.getValue(group.id).netOf(group.myMemberId),
                 load = loadState(group, group.id in data.imported),
                 avatar = data.avatars.ofGroup(group.id),
+                faces = data.membersByGroup[group.id].orEmpty()
+                    .filter { !it.removed && it.id != group.myMemberId }
+                    .map { PersonFace(it.name, data.avatars.ofPerson(personKeyOf(it))) },
             )
         }
 

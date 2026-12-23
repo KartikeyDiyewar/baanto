@@ -2,7 +2,7 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
     <!-- Groups tab. Wording from design/spec/screens/02-everyday/20, 21, 22, 23, 39 and 44. -->
     <string name="groups_title">Groups</string>
-    <string name="groups_new">+ New</string>
+    <string name="groups_new">+ Create group</string>
 
     <!-- Overall balance card. The card shows the label in capitals. "Overall you owe" is in 44. -->
     <string name="groups_overall_owed">Overall you are owed</string>
@@ -19,17 +19,30 @@
         <item quantity="other">across %d friends</item>
     </plurals>
 
-    <!-- Rows: "3 people · owes you" for a group, "owes you" for a friend. -->
+    <!-- A group card's "3 people"; a friend row's "owes you". -->
     <plurals name="groups_row_people">
         <item quantity="one">%d person</item>
         <item quantity="other">%d people</item>
     </plurals>
-    <string name="groups_row_detail">%1$s · %2$s</string>
     <string name="groups_row_owes_you">owes you</string>
     <string name="groups_row_you_owe">you owe</string>
     <string name="groups_row_settled">all settled</string>
-    <!-- The section heading. Shown in capitals. -->
+    <!-- The third choice of the toggle under the overall card. -->
     <string name="groups_friends">Friends</string>
+    <!-- The toggle's first two choices: the person's groups, and the groups and friends with money still owed. -->
+    <string name="groups_tab_groups">Your groups</string>
+    <string name="groups_tab_settle">To settle</string>
+    <!-- Where a group card says where the person stands. %1$s is the amount, "₹4,250". -->
+    <string name="groups_card_get_back">You get back %1$s</string>
+    <string name="groups_card_owe">You owe %1$s</string>
+    <string name="groups_card_settled">All settled</string>
+    <!-- A choice of the toggle with nothing to list. -->
+    <string name="groups_none_groups_title">No named groups</string>
+    <string name="groups_none_groups_body">Your splits with one friend are under Friends.</string>
+    <string name="groups_none_settle_title">All settled up</string>
+    <string name="groups_none_settle_body">Nobody owes anything right now.</string>
+    <string name="groups_none_friends_title">No friends yet</string>
+    <string name="groups_none_friends_body">Split a payment with someone and they show here.</string>
 
     <!-- Empty state. -->
     <string name="groups_empty_title">No groups yet</string>
@@ -82,4 +95,20 @@
     <string name="groups_add_friend_info_body_no_name">Your friend gets a WhatsApp link to see and pay their share.</string>
     <string name="groups_add_friend_action">Add friend</string>
     <string name="groups_add_friend_pick">Pick from contacts</string>
+    <!-- Groups tab, second pass: search, invite card, Split a bill and pending SMS payments. -->
+    <string name="groups_search_label">Search groups and friends</string>
+    <string name="groups_search_none_title">No matches</string>
+    <!-- %1$s is what the person typed. -->
+    <string name="groups_search_none_body">Nothing here is named “%1$s”.</string>
+    <string name="groups_invite_title">Split with friends, seamlessly</string>
+    <string name="groups_invite_body">Friends do not need the app. They get a secure web link to see their share and pay you by UPI.</string>
+    <string name="groups_invite_action">Invite friends</string>
+    <!-- The rest of a group's members after the faces shown, "+3". -->
+    <string name="groups_faces_more">+%1$d</string>
+    <string name="groups_split_bill_title">Split a bill</string>
+    <string name="groups_split_bill_body">Type a bill and share it with friends</string>
+    <!-- Shown in capitals. -->
+    <string name="groups_pending_title">Pending SMS payments</string>
+    <!-- %1$s is the last four digits of the account, "3006". -->
+    <string name="groups_pending_from">Paid from ••%1$s</string>
 </resources>

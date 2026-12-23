@@ -3,12 +3,15 @@ package com.expenses.app.ui.screens.groups
 import android.app.Activity
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.expenses.app.data.model.ExpenseWithAccount
+import com.expenses.app.data.model.payee
 import com.expenses.app.groups.auth.AuthState
 import com.expenses.app.groups.auth.SignInResult
 import com.expenses.app.groups.data.GroupsHome
 import com.expenses.app.groups.data.GroupsRepository
 import com.expenses.app.groups.data.LoadState
 import com.expenses.app.groups.data.StoredGroups
+import com.expenses.app.ui.format.payeeWording
 import com.expenses.app.ui.format.shortName
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -76,6 +79,7 @@ class GroupsViewModel(
     private val online: StateFlow<Boolean>,
     private val loadGroups: suspend () -> Boolean,
     private val signInWithGoogle: suspend (Activity) -> SignInResult,
+    waiting: Flow<List<ExpenseWithAccount>> = flowOf(emptyList()),
 ) : ViewModel() {
     /** What the tab knows of the server's list of the person's groups, for one sign-in. */
     private enum class ListLoad {
@@ -147,6 +151,22 @@ class GroupsViewModel(
             }
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), null)
+
+    /** Bank SMS payments that wait and can be split (a card bill payment is never split), newest first as stored. */
+    val pendingSms: StateFlow<List<PendingSmsPayment>> = waiting
+        .map { list ->
+            list.filter { it.expense.category.countsAsSpending }.map { row ->
+                PendingSmsPayment(
+                    id = row.expense.id,
+                    merchant = row.expense.payee,
+                    payeeWording = row.expense.payeeWording(),
+                    amountMinor = row.expense.amountMinor,
+                    accountLast4 = row.account?.last4,
+                )
+            }
+        }
+        .distinctUntilChanged()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), emptyList())
 
     init {
         viewModelScope.launch {
@@ -299,6 +319,7 @@ class GroupsViewModel(
                         memberCount = group.memberCount,
                         balancePaise = group.myNetMinor,
                         avatarColor = group.avatar,
+                        faces = group.faces.map { MemberFace(it.name, it.avatar) },
                     )
                 },
                 friends = friends.map { friend ->

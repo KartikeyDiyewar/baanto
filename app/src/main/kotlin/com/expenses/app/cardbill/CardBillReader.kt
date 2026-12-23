@@ -73,6 +73,8 @@ data class CardBillDetail(
  * @param totalMinor the bill, in paise.
  * @param state where it stands today.
  * @param friendsMinor what friends owe of it, in paise.
+ * @param cycleDays days from the statement to the due date; 0 when the bill has no due date.
+ * @param cycleDaysGone how many of [cycleDays] have gone by today.
  */
 data class CardBillSummary(
     val billId: Long,
@@ -80,6 +82,8 @@ data class CardBillSummary(
     val totalMinor: Long,
     val state: BillState,
     val friendsMinor: Long,
+    val cycleDays: Int = 0,
+    val cycleDaysGone: Int = 0,
 )
 
 /**
@@ -151,9 +155,19 @@ class CardBillReader(
                     totalMinor = facts.bill.totalDueMinor,
                     state = detail.state(day),
                     friendsMinor = detail.friendsMinor,
+                    cycleDays = cycleDays(detail.statementDate, facts.bill.dueDate),
+                    cycleDaysGone = cycleDays(detail.statementDate, facts.bill.dueDate, day),
                 )
             }
         }.distinctUntilChanged()
+
+    /** Days from [statement] to [due], or to [today] within them; 0 without a due date. */
+    private fun cycleDays(statement: LocalDate, due: LocalDate?, today: LocalDate? = null): Int {
+        if (due == null || !due.isAfter(statement)) return 0
+        val total = java.time.temporal.ChronoUnit.DAYS.between(statement, due)
+        val until = today ?: return total.toInt()
+        return java.time.temporal.ChronoUnit.DAYS.between(statement, until).coerceIn(0, total).toInt()
+    }
 
     /**
      * Home's "Bill marked as paid" messages on each of [today] (D30): the current bills of tracked cards, in SMS mode,

@@ -405,6 +405,8 @@ class HomeViewModel(
             ringAmounts = if (family) emptyList() else ringAmountsOf(thisMonth.added),
             // Loans are the person's own: on the Me side only, while something is still to come back (C 50).
             lent = side.lent.takeIf { !family && it.stillOutMinor > 0 }?.let { LentEntry(it.stillOutMinor, it.openPeople, it.onlyOpenName) },
+            splitShareMinor = if (family) 0 else splitShareOf(thisMonth.added),
+            splitStatus = if (family) emptyMap() else splitStatusOf(shownLatest, lists.splitLabels),
         )
     }
 
@@ -461,6 +463,10 @@ class HomeViewModel(
      * The month ring's amounts on the Me side from the month's ADDED expenses [added]: Statistics' This month for Me
      * (`StatsBuilder`), the person's share of each counted rupee debit, one amount a category or own category.
      */
+    /** The person's share of this month's split payments, as Statistics counts spending (the Personal and Splits line). */
+    private fun splitShareOf(added: List<ExpenseWithAccount>): Long =
+        added.filter { StatsBuilder.counts(it.expense) && it.expense.groupExpenseId != null }.sumOf { it.expense.myShareMinor }
+
     private fun ringAmountsOf(added: List<ExpenseWithAccount>): List<Long> = StatsBuilder.categoriesOf(
         added.filter { StatsBuilder.counts(it.expense) }
             .map { Triple(it.expense.category, it.customCategory, it.expense.myShareMinor) },
@@ -472,6 +478,18 @@ class HomeViewModel(
      */
     private fun Expense.familySpend(): Long =
         if (direction == Direction.DEBIT && currency == Expense.INR && category.countsAsSpending) amountMinor else 0
+
+    /** Lent or borrowed for each split row of [rows], by expense id, from the group expense it is linked to. */
+    private fun splitStatusOf(rows: List<ExpenseWithAccount>, labels: Map<String, SplitLabel>): Map<Long, SplitStatus> =
+        rows.mapNotNull { row ->
+            val label = row.expense.groupExpenseId?.let(labels::get) ?: return@mapNotNull null
+            val status = if (label.paidByMe) {
+                (label.totalMinor - label.myShareMinor).takeIf { it > 0 }?.let { SplitStatus.Lent(it) }
+            } else {
+                label.myShareMinor.takeIf { it > 0 }?.let { SplitStatus.Borrowed(it) }
+            }
+            status?.let { row.expense.id to it }
+        }.toMap()
 
     private fun ExpenseWithAccount.toDetectedPayment(
         now: Instant,

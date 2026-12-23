@@ -53,18 +53,8 @@
     <string name="cardbill_home_label">Card bills</string>
     <!-- %1$s is the card's name. -->
     <string name="cardbill_home_title">%1$s bill</string>
-    <!-- %1$s is the bill ("₹24,300"). -->
-    <plurals name="cardbill_home_due_in">
-        <item quantity="one">%1$s due in %2$d day</item>
-        <item quantity="other">%1$s due in %2$d days</item>
-    </plurals>
-    <string name="cardbill_home_due_today">%1$s due today</string>
-    <string name="cardbill_home_due_tomorrow">%1$s due tomorrow</string>
-    <!-- %2$s is the due date, "14 Nov". -->
-    <string name="cardbill_home_was_due">%1$s was due %2$s</string>
+    <!-- %1$s is the bill ("₹24,300"); Expense detail's line for a bill with no due date. -->
     <string name="cardbill_home_no_date">%1$s to pay</string>
-    <!-- %1$s is one of the lines above, %2$s what friends owe: "₹24,300 due in 5 days · friends owe ₹8,200". -->
-    <string name="cardbill_home_friends">%1$s · friends owe %2$s</string>
 
     <!-- The card bill reminder (design 02-everyday/146; docs/card-bills.md 2.7). -->
     <string name="cardbill_channel">Card bills</string>

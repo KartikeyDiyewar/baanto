@@ -45,6 +45,8 @@ import java.time.YearMonth
  * family, which has no Family statistics to open.
  * @param lent the LENT card between CARD BILLS and LATEST (design/spec/screens/02-everyday 248, 250): what friends
  * still owe, on the Me side only, while something is still to come back; null for none.
+ * @param splitShareMinor the part of [spentMinor] that is the person's share of split payments, in paise: the spent card
+ * then reads "Personal ₹18,420 · Splits ₹5,660". 0 on the Family side and when nothing this month was split.
  */
 @Immutable
 data class HomeUiState(
@@ -63,7 +65,19 @@ data class HomeUiState(
     val whatsNew: WhatsNewBar? = null,
     val ringAmounts: List<Long> = emptyList(),
     val lent: LentEntry? = null,
+    val splitShareMinor: Long = 0,
+    val splitStatus: Map<Long, SplitStatus> = emptyMap(),
 )
+
+/** Where a split row of Latest leaves the person, said on the row: lent to the others, or borrowed from the payer. */
+@Immutable
+sealed interface SplitStatus {
+    /** The person paid: the others' part, in paise. */
+    data class Lent(val amountMinor: Long) : SplitStatus
+
+    /** Someone else paid: the person's share, in paise. */
+    data class Borrowed(val amountMinor: Long) : SplitStatus
+}
 
 /**
  * Home's LENT card (design/spec/screens/02-everyday 248): "₹7,000 still to come back" / "From 2 people" ("From Rahul"
@@ -337,7 +351,7 @@ sealed interface HomeEvent {
     /** "Not now" on the tip: hide the tip. */
     data object DismissTrackingTip : HomeEvent
 
-    /** "Owed to you" or "You owe": open the Groups tab. */
+    /** "Owed to you", "You owe" or the "Split a bill" quick action: open the Groups tab. */
     data object SplitTotalsClicked : HomeEvent
 
     /** "Set up Family" on the Family card: open Set up Family (Sign in first when signed out). */

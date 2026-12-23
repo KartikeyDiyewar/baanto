@@ -30,6 +30,7 @@ import com.expenses.app.di.appViewModel
 import com.expenses.app.groups.sync.SyncOutcome
 import com.expenses.app.ui.components.MainTab
 import com.expenses.app.ui.nav.ADDED_FRIEND_KEY
+import com.expenses.app.ui.nav.AddExpense
 import com.expenses.app.ui.nav.AddFriend
 import com.expenses.app.ui.nav.AddedFriend
 import com.expenses.app.ui.nav.CREATED_GROUP_KEY
@@ -37,8 +38,10 @@ import com.expenses.app.ui.nav.GroupPage
 import com.expenses.app.ui.nav.Groups
 import com.expenses.app.ui.nav.ImportSplitwise
 import com.expenses.app.ui.nav.NewGroup
+import com.expenses.app.ui.nav.ReviewPayments
 import com.expenses.app.ui.nav.SignIn
 import com.expenses.app.ui.nav.SignInName
+import com.expenses.app.ui.nav.SplitPayment
 import com.expenses.app.ui.nav.isCurrent
 import com.expenses.app.ui.nav.leave
 import com.expenses.app.ui.nav.mainTab
@@ -80,9 +83,11 @@ private fun GroupsRoute(contentPadding: PaddingValues, navController: NavControl
             // everything arrived.
             loadGroups = { withContext(app.dispatchers.default) { app.syncEngine.sync() == SyncOutcome.DONE } },
             signInWithGoogle = { activity -> app.auth.signInWithGoogle(activity, auto = false) },
+            waiting = app.expenses.observeWaiting(),
         )
     }
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val pendingSms by viewModel.pendingSms.collectAsStateWithLifecycle()
     val activity = LocalActivity.current
     val once = rememberNavigateOnce()
     // The tab is opened again, or the app is back in front: groups that could not be fetched are asked for again.
@@ -100,6 +105,7 @@ private fun GroupsRoute(contentPadding: PaddingValues, navController: NavControl
         GroupsScreen(
             state = shown,
             contentPadding = contentPadding,
+            pendingSms = pendingSms,
             onEvent = { event ->
                 when (event) {
                     GroupsEvent.NewGroupClicked -> once { navController.navigate(NewGroup()) { launchSingleTop = true } }
@@ -111,6 +117,11 @@ private fun GroupsRoute(contentPadding: PaddingValues, navController: NavControl
                     }
                     GroupsEvent.ContinueWithGoogle -> activity?.let(viewModel::continueWithGoogle)
                     GroupsEvent.TryAgainClicked -> viewModel.tryAgain()
+                    GroupsEvent.SplitBillClicked -> once { navController.navigate(AddExpense()) { launchSingleTop = true } }
+                    is GroupsEvent.SplitSmsPayment -> once {
+                        navController.navigate(SplitPayment(event.paymentId)) { launchSingleTop = true }
+                    }
+                    GroupsEvent.ReviewSmsPayments -> once { navController.navigate(ReviewPayments) { launchSingleTop = true } }
                 }
             },
         )
