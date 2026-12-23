@@ -44,7 +44,16 @@ data class GroupSummary(
     val myNetMinor: Long,
     val load: LoadState,
     val avatar: AvatarColor,
+    val faces: List<PersonFace> = emptyList(),
 )
+
+/**
+ * Someone else in a group, as the Groups tab's avatar stack shows them.
+ *
+ * @param name their name; its first letter is shown.
+ * @param avatar the colour of their circle.
+ */
+data class PersonFace(val name: String, val avatar: AvatarColor)
 
 /**
  * What one friend owes the person in one group for some of the person's split payments (the card bill view,

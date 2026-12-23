@@ -32,6 +32,18 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -60,6 +72,7 @@ import com.expenses.app.ui.components.ButtonStyle
 import com.expenses.app.ui.components.EmptyState
 import com.expenses.app.ui.components.InfoRow
 import com.expenses.app.ui.components.LocalSelfPhoto
+import com.expenses.app.ui.components.MonthRing
 import com.expenses.app.ui.components.MonthRingData
 import com.expenses.app.ui.components.OnRaisedSurface
 import com.expenses.app.ui.components.PlaceholderCard
@@ -80,6 +93,9 @@ import com.expenses.app.ui.format.formatRupees
 import com.expenses.app.ui.format.readAs
 import com.expenses.app.ui.format.upiIdLineBreaks
 import com.expenses.app.ui.icons.AppIcon
+import com.expenses.app.ui.icons.LineIcon
+import com.expenses.app.ui.screens.activity.ActivityItemDetail
+import com.expenses.app.ui.screens.activity.ActivityItemId
 import com.expenses.app.ui.screens.activity.ActivityItem
 import com.expenses.app.ui.screens.activity.ActivityItemRow
 import com.expenses.app.ui.screens.cardbill.dayMonth
@@ -191,24 +207,37 @@ fun HomeScreen(
                     val ringDescription = stringResource(
                         if (state.content is HomeContent.FamilyMonth) R.string.home_ring_family else R.string.home_ring_me,
                     )
-                    BalanceCard(
-                        label = if (caption != null) familySpentLabel(caption, month) else stringResource(R.string.home_spent_label, month),
-                        amount = formatRupees(state.spentMinor),
-                        caption = when {
-                            caption != null -> familyCaptionText(caption)
-                            // Personal and Splits in words when part of the month is the person's share of splits.
-                            state.splitShareMinor > 0 && state.view == HomeView.Me -> stringResource(
-                                R.string.home_spent_breakdown,
-                                formatRupees((state.spentMinor - state.splitShareMinor).coerceAtLeast(0)),
-                                formatRupees(state.splitShareMinor),
-                            )
-                            else -> stringResource(state.content.spentCaption)
-                        },
-                        onClick = { onEvent(HomeEvent.SpentClicked) },
-                        fadeKey = state.view,
-                        ring = state.ringAmounts.takeIf { it.isNotEmpty() }?.let { MonthRingData(it, ringDescription) },
-                        onRingClick = { onEvent(HomeEvent.StatisticsClicked) },
-                    )
+                    if (caption != null || state.content is HomeContent.FamilyMonth) {
+                        BalanceCard(
+                            label = if (caption != null) familySpentLabel(caption, month) else stringResource(R.string.home_spent_label, month),
+                            amount = formatRupees(state.spentMinor),
+                            caption = when {
+                                caption != null -> familyCaptionText(caption)
+                                // Personal and Splits in words when part of the month is the person's share of splits.
+                                state.splitShareMinor > 0 && state.view == HomeView.Me -> stringResource(
+                                    R.string.home_spent_breakdown,
+                                    formatRupees((state.spentMinor - state.splitShareMinor).coerceAtLeast(0)),
+                                    formatRupees(state.splitShareMinor),
+                                )
+                                else -> stringResource(state.content.spentCaption)
+                            },
+                            onClick = { onEvent(HomeEvent.SpentClicked) },
+                            fadeKey = state.view,
+                            ring = state.ringAmounts.takeIf { it.isNotEmpty() }?.let { MonthRingData(it, ringDescription) },
+                            onRingClick = { onEvent(HomeEvent.StatisticsClicked) },
+                        )
+                    } else {
+                        SpentCard(
+                            label = stringResource(R.string.home_spent_label, month),
+                            amount = formatRupees(state.spentMinor),
+                            splitsMinor = if (state.view == HomeView.Me) state.splitShareMinor else 0,
+                            personalMinor = (state.spentMinor - state.splitShareMinor).coerceAtLeast(0),
+                            caption = stringResource(state.content.spentCaption),
+                            ring = state.ringAmounts.takeIf { it.isNotEmpty() }?.let { MonthRingData(it, ringDescription) },
+                            onClick = { onEvent(HomeEvent.SpentClicked) },
+                            onRingClick = { onEvent(HomeEvent.StatisticsClicked) },
+                        )
+                    }
                 }
             }
         }
@@ -228,7 +257,7 @@ fun HomeScreen(
         }
         when (val content = state.content) {
             is HomeContent.FamilyMonth -> familyMonthItems(content, onEvent)
-            is HomeContent.Tracking -> trackingItems(content, state.cardBills, state.lent, onEvent)
+            is HomeContent.Tracking -> trackingItems(content, state.cardBills, state.lent, state.splitStatus, onEvent)
             HomeContent.StartFresh -> {
                 lentItems(state.lent, onEvent)
                 item(key = "start-fresh") {
@@ -267,6 +296,7 @@ private fun LazyListScope.trackingItems(
     content: HomeContent.Tracking,
     cardBills: List<CardBillSummary>,
     lent: LentEntry?,
+    splitStatus: Map<Long, SplitStatus>,
     onEvent: (HomeEvent) -> Unit,
 ) {
     content.detected?.let { payment ->
@@ -284,7 +314,7 @@ private fun LazyListScope.trackingItems(
     if (content.latest.isNotEmpty()) {
         item(key = "latest-label") { AnimatedItem { SectionLabel(text = stringResource(R.string.home_latest_title)) } }
     }
-    expenseItems(content.latest, onEvent)
+    expenseItems(content.latest, onEvent, splitStatus)
 }
 
 /** The manual-mode body: the tracking tip, LENT, the Latest label, the latest expenses and the Add expense button. */
@@ -345,11 +375,31 @@ private fun LazyListScope.lentItems(lent: LentEntry?, onEvent: (HomeEvent) -> Un
 }
 
 /** One row per expense, drawn as Activity draws it; the amount is the person's share. */
-private fun LazyListScope.expenseItems(expenses: List<ActivityItem>, onEvent: (HomeEvent) -> Unit) {
+private fun LazyListScope.expenseItems(
+    expenses: List<ActivityItem>,
+    onEvent: (HomeEvent) -> Unit,
+    splitStatus: Map<Long, SplitStatus> = emptyMap(),
+) {
     items(expenses, key = { "expense-${it.id}" }) { expense ->
         AnimatedItem {
-            ActivityItemRow(item = expense, onClick = { onEvent(HomeEvent.ExpenseTapped(expense.id)) })
+            ActivityItemRow(
+                item = expense,
+                onClick = { onEvent(HomeEvent.ExpenseTapped(expense.id)) },
+                metaOverride = splitMeta(expense, splitStatus),
+            )
         }
+    }
+}
+
+/** A split row's note with where it leaves the person: "Goa trip · you lent ₹372"; null for any other row. */
+@Composable
+private fun splitMeta(expense: ActivityItem, splitStatus: Map<Long, SplitStatus>): String? {
+    val id = (expense.id as? ActivityItemId.Expense)?.expenseId ?: return null
+    val group = (expense.detail as? ActivityItemDetail.Split)?.groupName ?: return null
+    return when (val status = splitStatus[id]) {
+        is SplitStatus.Lent -> stringResource(R.string.home_row_lent, group, formatRupees(status.amountMinor))
+        is SplitStatus.Borrowed -> stringResource(R.string.home_row_borrowed, group, formatRupees(status.amountMinor))
+        null -> null
     }
 }
 
@@ -626,7 +676,7 @@ internal fun HighlightCard(content: @Composable ColumnScope.() -> Unit) {
  */
 @Composable
 private fun DetectedPaymentCard(payment: DetectedPayment, onEvent: (HomeEvent) -> Unit) {
-    HighlightCard {
+    TrackedCard {
         // The tag, the source, the title and the note describe one payment: screen readers read them as one item,
         // with the same 12dp gap between the two parts as the card has. The buttons stay separate.
         Column(
@@ -634,7 +684,13 @@ private fun DetectedPaymentCard(payment: DetectedPayment, onEvent: (HomeEvent) -
             verticalArrangement = Arrangement.spacedBy(Space.s12),
         ) {
             Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Tag(label = stringResource(R.string.home_detected_tag), tone = TagTone.Yellow)
+                LineIcon(icon = AppIcon.Bell, size = Space.s20, tint = AppTheme.colors.textBrand)
+                AppText(
+                    text = stringResource(R.string.home_detected_tag).uppercase(),
+                    style = AppTheme.type.label,
+                    modifier = Modifier.padding(start = Space.s8),
+                    color = AppTheme.colors.textBrand,
+                )
                 // Pushed to the end; the start padding keeps it clear of the tag when a large font makes both wide.
                 val seenAt = payment.seenAt.label()
                 AppText(
@@ -903,27 +959,202 @@ private fun CardBillsRow(bills: List<CardBillSummary>, onOpen: (Long) -> Unit) {
                         maxLines = 2,
                     )
                 }
-                Column(verticalArrangement = Arrangement.spacedBy(Space.s4)) {
-                    AppText(text = formatRupees(bill.totalMinor), style = AppTheme.type.amountM, color = AppTheme.colors.textPrimary)
-                    cardBillDue(bill)?.let { due ->
+                AppText(text = formatRupees(bill.totalMinor), style = AppTheme.type.headingL, color = AppTheme.colors.textPrimary)
+                val overdue = bill.state is BillState.Overdue
+                cardBillDue(bill)?.let { due ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(Space.s12), verticalAlignment = Alignment.CenterVertically) {
                         AppText(
                             text = due,
                             style = AppTheme.type.caption,
-                            color = if (bill.state is BillState.Overdue) AppTheme.colors.statusNegative else AppTheme.colors.textSecondary,
+                            color = if (overdue) AppTheme.colors.statusNegative else AppTheme.colors.textSecondary,
                         )
+                        // How much of the time from the statement to the due date has gone.
+                        if (bill.cycleDays > 0) {
+                            ProgressBar(
+                                done = (if (overdue) bill.cycleDays else bill.cycleDaysGone).toLong(),
+                                total = bill.cycleDays.toLong(),
+                                modifier = Modifier.weight(1f),
+                                fillColor = if (overdue) AppTheme.colors.statusNegative else AppTheme.colors.brandPrimary,
+                                height = CardBillBarHeight,
+                            )
+                        }
                     }
                 }
                 if (bill.friendsMinor > 0) {
-                    ProgressBar(done = bill.friendsMinor, total = bill.totalMinor)
                     AppText(
                         text = stringResource(R.string.cardbill_friends_owe, formatRupees(bill.friendsMinor)),
                         style = AppTheme.type.caption,
-                        color = AppTheme.colors.textSecondary,
+                        color = AppTheme.colors.textBrand,
                     )
                 }
             }
         }
     }
+}
+
+/** The due bar on a card bill card: thinner than the default progress bar. */
+private val CardBillBarHeight = 6.dp
+
+/** The ring on the spent card when part of the month was splits, and its band. */
+private val SplitRingSize = 96.dp
+private val SplitRingBand = 10.dp
+
+/** A full turn and a quarter of one, for drawing the ring from 12 o'clock. */
+private const val FullTurn = 360f
+private const val QuarterTurn = 90f
+private const val Percent = 100
+
+/** How strongly the SMS card's outline shows the brand green. */
+private const val TrackedOutlineAlpha = 0.6f
+private val TrackedDash = 8.dp
+private val TrackedOutline = 1.5.dp
+
+/**
+ * The spent card of the person's own month: "Spent in November" in a chip, the amount, and Personal and Splits in
+ * words when part of it was splits, with a ring of the two on the right; else the caption, with the month ring of
+ * categories when there is one. The card opens the month; the ring opens Statistics.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun SpentCard(
+    label: String,
+    amount: String,
+    personalMinor: Long,
+    splitsMinor: Long,
+    caption: String,
+    ring: MonthRingData?,
+    onClick: () -> Unit,
+    onRingClick: () -> Unit,
+) {
+    val colors = AppTheme.colors
+    val shape = RoundedCornerShape(Radius.xl)
+    val chipShape = RoundedCornerShape(Radius.full)
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(
+                Brush.linearGradient(
+                    if (colors.isDark) listOf(colors.brandSoft, colors.bgSurface) else listOf(colors.accentYellowSoft, colors.brandSoft),
+                ),
+            )
+            .border(1.dp, if (colors.isDark) colors.brandPrimary.copy(alpha = TrackedOutlineAlpha / 2) else colors.borderSubtle, shape)
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(Space.s20),
+        horizontalArrangement = Arrangement.spacedBy(Space.s12),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.s8)) {
+            AppText(
+                text = label,
+                style = AppTheme.type.caption,
+                modifier = Modifier
+                    .clip(chipShape)
+                    .background(colors.bgSurface)
+                    .padding(horizontal = Space.s12, vertical = Space.s4),
+                color = colors.textSecondary,
+                maxLines = 1,
+            )
+            AppText(text = amount, style = AppTheme.type.amountL, color = colors.textPrimary, maxLines = 1)
+            if (splitsMinor > 0) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.s8), verticalArrangement = Arrangement.spacedBy(Space.s4)) {
+                    listOf(
+                        stringResource(R.string.home_spent_personal, formatRupees(personalMinor)),
+                        stringResource(R.string.home_spent_splits, formatRupees(splitsMinor)),
+                    ).forEach { text ->
+                        AppText(
+                            text = text,
+                            style = AppTheme.type.caption,
+                            modifier = Modifier
+                                .clip(chipShape)
+                                .background(colors.bgSurface)
+                                .border(1.dp, colors.borderSubtle, chipShape)
+                                .padding(horizontal = Space.s8, vertical = Space.s2),
+                            color = colors.textPrimary,
+                            maxLines = 1,
+                        )
+                    }
+                }
+            } else {
+                AppText(text = caption, style = AppTheme.type.bodyM, color = colors.textSecondary)
+            }
+        }
+        when {
+            splitsMinor > 0 -> SplitRing(personalMinor, splitsMinor, onRingClick)
+            ring != null -> MonthRing(ring.amounts, ring.description, color = colors.brandPrimary, onClick = onRingClick)
+        }
+    }
+}
+
+/** Personal against splits as a ring with the personal share written inside; one button that opens Statistics. */
+@Composable
+private fun SplitRing(personalMinor: Long, splitsMinor: Long, onClick: () -> Unit) {
+    val colors = AppTheme.colors
+    val total = (personalMinor + splitsMinor).coerceAtLeast(1)
+    val personal = (personalMinor * Percent / total).toInt()
+    val description = stringResource(R.string.home_split_ring_description, personal, Percent - personal)
+    Box(
+        modifier = Modifier
+            .size(SplitRingSize)
+            .clip(CircleShape)
+            .clickable(role = Role.Button, onClick = onClick)
+            .clearAndSetSemantics { contentDescription = description },
+        contentAlignment = Alignment.Center,
+    ) {
+        Canvas(modifier = Modifier.size(SplitRingSize)) {
+            val band = SplitRingBand.toPx()
+            val box = Size(size.width - band, size.height - band)
+            val topLeft = Offset(band / 2, band / 2)
+            drawArc(colors.bgSurfaceRaised, 0f, FullTurn, useCenter = false, topLeft = topLeft, size = box, style = Stroke(band))
+            drawArc(
+                colors.brandPrimary,
+                -QuarterTurn,
+                FullTurn * personalMinor / total,
+                useCenter = false,
+                topLeft = topLeft,
+                size = box,
+                style = Stroke(band, cap = StrokeCap.Round),
+            )
+        }
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            AppText(text = stringResource(R.string.home_split_ring_percent, personal), style = AppTheme.type.headingM, color = colors.textPrimary)
+            AppText(text = stringResource(R.string.home_split_ring_personal), style = AppTheme.type.caption, color = colors.textSecondary)
+        }
+    }
+}
+
+/**
+ * The card of a payment read from a bank SMS: brand-green, with a dashed outline in the light theme and a solid one
+ * in the dark theme.
+ */
+@Composable
+private fun TrackedCard(content: @Composable ColumnScope.() -> Unit) {
+    val colors = AppTheme.colors
+    val outline = colors.brandPrimary.copy(alpha = TrackedOutlineAlpha)
+    val shape = RoundedCornerShape(Radius.xl)
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(Brush.verticalGradient(listOf(colors.brandSoft, if (colors.isDark) colors.bgSurface else colors.brandSoft)))
+            .drawBehind {
+                val width = TrackedOutline.toPx()
+                val radius = Radius.xl.toPx()
+                drawRoundRect(
+                    color = outline,
+                    topLeft = Offset(width / 2, width / 2),
+                    size = Size(size.width - width, size.height - width),
+                    cornerRadius = CornerRadius(radius, radius),
+                    style = Stroke(
+                        width = width,
+                        pathEffect = if (colors.isDark) null else PathEffect.dashPathEffect(floatArrayOf(TrackedDash.toPx(), TrackedDash.toPx() / 2)),
+                    ),
+                )
+            }
+            .padding(Space.s16),
+        verticalArrangement = Arrangement.spacedBy(Space.s12),
+        content = content,
+    )
 }
 
 /** "Bill due in 5 days", "Bill due today", "Bill due tomorrow" or "Bill was due 14 Nov"; null when the SMS gave no date. */

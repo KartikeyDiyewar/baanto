@@ -165,7 +165,7 @@ internal fun LazyListScope.activityDays(
  * again.
  */
 @Composable
-internal fun ActivityItemRow(item: ActivityItem, onClick: () -> Unit, modifier: Modifier = Modifier) {
+internal fun ActivityItemRow(item: ActivityItem, onClick: () -> Unit, modifier: Modifier = Modifier, metaOverride: String? = null) {
     val detail = item.detail
     val text = detail.rowText(item.categoryName)
     val amount = item.amountPaise?.let { formatRupees(it) } ?: stringResource(R.string.activity_row_amount_unknown)
@@ -177,7 +177,7 @@ internal fun ActivityItemRow(item: ActivityItem, onClick: () -> Unit, modifier: 
         } else {
             amount
         },
-        meta = text.meta,
+        meta = metaOverride ?: text.meta,
         modifier = modifier,
         icon = item.icon,
         kind = text.kind,

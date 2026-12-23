@@ -131,4 +131,13 @@
     <string name="home_family_alone_button">Invite partner</string>
     <!-- The offline banner on the Family side with a family (06-family/07). -->
     <string name="home_offline_body_family">Your own expenses still work. The family month syncs when you are back online.</string>
+    <!-- Home, second pass. Latest split rows: %1$s is the group, %2$s the amount. -->
+    <string name="home_row_lent">%1$s · you lent %2$s</string>
+    <string name="home_row_borrowed">%1$s · you borrowed %2$s</string>
+    <!-- The spent card's ring when part of the month was splits: %1$d and %2$d are whole percentages. -->
+    <string name="home_split_ring_percent">%1$d%%</string>
+    <string name="home_split_ring_personal">Personal</string>
+    <string name="home_split_ring_description">Personal %1$d%%, splits %2$d%%. Statistics for your month</string>
+    <string name="home_spent_personal">Personal %1$s</string>
+    <string name="home_spent_splits">Splits %1$s</string>
 </resources>

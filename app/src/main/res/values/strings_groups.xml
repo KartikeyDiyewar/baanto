@@ -95,4 +95,20 @@
     <string name="groups_add_friend_info_body_no_name">Your friend gets a WhatsApp link to see and pay their share.</string>
     <string name="groups_add_friend_action">Add friend</string>
     <string name="groups_add_friend_pick">Pick from contacts</string>
+    <!-- Groups tab, second pass: search, invite card, Split a bill and pending SMS payments. -->
+    <string name="groups_search_label">Search groups and friends</string>
+    <string name="groups_search_none_title">No matches</string>
+    <!-- %1$s is what the person typed. -->
+    <string name="groups_search_none_body">Nothing here is named “%1$s”.</string>
+    <string name="groups_invite_title">Split with friends, seamlessly</string>
+    <string name="groups_invite_body">Friends do not need the app. They get a secure web link to see their share and pay you by UPI.</string>
+    <string name="groups_invite_action">Invite friends</string>
+    <!-- The rest of a group's members after the faces shown, "+3". -->
+    <string name="groups_faces_more">+%1$d</string>
+    <string name="groups_split_bill_title">Split a bill</string>
+    <string name="groups_split_bill_body">Type a bill and share it with friends</string>
+    <!-- Shown in capitals. -->
+    <string name="groups_pending_title">Pending SMS payments</string>
+    <!-- %1$s is the last four digits of the account, "3006". -->
+    <string name="groups_pending_from">Paid from ••%1$s</string>
 </resources>

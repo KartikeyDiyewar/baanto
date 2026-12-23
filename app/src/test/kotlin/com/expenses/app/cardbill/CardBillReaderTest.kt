@@ -180,7 +180,7 @@ class CardBillReaderTest {
         val id = bill(card)
         drawn(card)
         val rows = reader.observeHomeBills(flowOf(LocalDate.of(2026, 11, 16))).first()
-        assertEquals(listOf(CardBillSummary(id, "HDFC Millennia", 2_430_000, BillState.DueIn(5), 820_000)), rows)
+        assertEquals(listOf(CardBillSummary(id, "HDFC Millennia", 2_430_000, BillState.DueIn(5), 820_000, cycleDays = 20, cycleDaysGone = 15)), rows)
         settings.value = settings.value.copy(trackingMode = TrackingMode.MANUAL)
         assertTrue(reader.observeHomeBills(flowOf(LocalDate.of(2026, 11, 16))).first().isEmpty())
     }

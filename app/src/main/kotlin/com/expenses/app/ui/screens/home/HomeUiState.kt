@@ -66,7 +66,18 @@ data class HomeUiState(
     val ringAmounts: List<Long> = emptyList(),
     val lent: LentEntry? = null,
     val splitShareMinor: Long = 0,
+    val splitStatus: Map<Long, SplitStatus> = emptyMap(),
 )
+
+/** Where a split row of Latest leaves the person, said on the row: lent to the others, or borrowed from the payer. */
+@Immutable
+sealed interface SplitStatus {
+    /** The person paid: the others' part, in paise. */
+    data class Lent(val amountMinor: Long) : SplitStatus
+
+    /** Someone else paid: the person's share, in paise. */
+    data class Borrowed(val amountMinor: Long) : SplitStatus
+}
 
 /**
  * Home's LENT card (design/spec/screens/02-everyday 248): "₹7,000 still to come back" / "From 2 people" ("From Rahul"

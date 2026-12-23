@@ -2,6 +2,7 @@ package com.expenses.app.ui.screens.groups
 
 import androidx.compose.runtime.Immutable
 import com.expenses.app.ui.components.AvatarColor
+import com.expenses.app.ui.format.PayeeWording
 
 /**
  * Everything the Groups tab shows. Each design state of the tab is one case: the list (02-everyday/20, and 44 when
@@ -64,6 +65,34 @@ data class GroupBalance(
     val memberCount: Int,
     val balancePaise: Long,
     val avatarColor: AvatarColor,
+    val faces: List<MemberFace> = emptyList(),
+)
+
+/**
+ * Someone else in a group, for the avatar stack on its card.
+ *
+ * @param name their name; the first letter is shown.
+ * @param color the colour of their circle.
+ */
+@Immutable
+data class MemberFace(val name: String, val color: AvatarColor)
+
+/**
+ * A bank SMS payment that waits to be added or split, as the Groups tab's "Pending SMS payments" lists it.
+ *
+ * @param id the waiting payment; Split opens the split of it.
+ * @param merchant who was paid, or null when the SMS does not say.
+ * @param payeeWording "at" a shop or "to" a person.
+ * @param amountMinor the amount in paise.
+ * @param accountLast4 the last four digits of the account it was paid from, or null.
+ */
+@Immutable
+data class PendingSmsPayment(
+    val id: Long,
+    val merchant: String?,
+    val payeeWording: PayeeWording,
+    val amountMinor: Long,
+    val accountLast4: String?,
 )
 
 /**
@@ -110,4 +139,17 @@ sealed interface GroupsEvent {
 
     /** Tapped "Try again" on Could not load. */
     data object TryAgainClicked : GroupsEvent
+
+    /** Tapped "Split a bill": Add expense, where a typed bill can be split. */
+    data object SplitBillClicked : GroupsEvent
+
+    /**
+     * Tapped Split on a pending SMS payment.
+     *
+     * @param paymentId the [PendingSmsPayment.id] to split.
+     */
+    data class SplitSmsPayment(val paymentId: Long) : GroupsEvent
+
+    /** Tapped "Review all" under the pending SMS payments. */
+    data object ReviewSmsPayments : GroupsEvent
 }
