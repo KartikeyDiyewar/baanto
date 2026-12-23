@@ -9,7 +9,7 @@ import kotlinx.serialization.json.Json
  * A published version of the app, as `latest.json` on the newest GitHub release describes it (written by
  * `scripts/release.sh`, docs/releasing.md "In-app updates").
  *
- * @param applicationId the app id the APK installs as, for example "com.akhilux.xpense". An app with another id (a
+ * @param applicationId the app id the APK installs as, for example "com.baanto.app". An app with another id (a
  * debug build, `.debug`) is never offered it.
  * @param versionCode the APK's version code; an update is offered only when it is greater than the installed one's.
  * @param versionName the version as people read it, for example "0.3.4".
@@ -83,13 +83,13 @@ object Sha256Sums {
     const val FILE: String = "SHA256SUMS"
 
     /** The APK's permanent name on every release, the file the app downloads. */
-    const val APK: String = "sumbuddy.apk"
+    const val APK: String = "baanto.apk"
 
     private val LINE = Regex("^([0-9a-fA-F]{64}) [ *](.+)$")
 
     /**
      * The SHA-256 of [fileName] in [sums], lower case, or null when no line names it. Lines look like
-     * `<64 hex digits>  sumbuddy.apk` (or ` *sumbuddy.apk` for binary mode). Two lines for the same name that disagree
+     * `<64 hex digits>  baanto.apk` (or ` *baanto.apk` for binary mode). Two lines for the same name that disagree
      * give null: the file cannot be trusted.
      */
     fun find(sums: String, fileName: String): String? {

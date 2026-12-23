@@ -61,6 +61,11 @@ private fun SignInRoute(navController: NavController, entry: NavBackStackEntry) 
                 SignInEvent.ContinueWithGoogle -> activity?.let(viewModel::continueWithGoogle)
                 SignInEvent.NotNow -> viewModel.notNow()
                 is SignInEvent.DevSignIn -> viewModel.devSignIn(event.name, event.withPicture)
+                is SignInEvent.EmailChanged -> viewModel.emailChanged(event.email)
+                is SignInEvent.PasswordChanged -> viewModel.passwordChanged(event.password)
+                SignInEvent.TogglePassword -> viewModel.togglePasswordVisible()
+                SignInEvent.ToggleMode -> viewModel.toggleMode()
+                SignInEvent.SubmitEmail -> viewModel.submitEmail()
             }
         },
     )

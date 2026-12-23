@@ -68,7 +68,7 @@ class LiveServerTest {
     private object NoGoogle : GoogleIdTokens {
         override val configured = false
 
-        override suspend fun idToken(activity: android.app.Activity, nonce: String, auto: Boolean, autoSelect: Boolean) = GoogleResult.Failed
+        override suspend fun idToken(activity: android.app.Activity, nonce: String, auto: Boolean, autoSelect: Boolean) = GoogleResult.Failed()
 
         override suspend fun clearState() = Unit
     }

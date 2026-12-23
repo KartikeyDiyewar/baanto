@@ -29,7 +29,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -81,6 +80,7 @@ import com.expenses.app.ui.screens.activity.ActivityItemRow
 import com.expenses.app.ui.screens.cardbill.dayMonth
 import com.expenses.app.ui.shell.TabOverlay
 import com.expenses.app.ui.theme.AppTheme
+import com.expenses.app.ui.theme.Glass
 import com.expenses.app.ui.theme.Radius
 import com.expenses.app.ui.theme.Space
 import java.time.LocalDate
@@ -369,7 +369,7 @@ private fun Greeting(user: HomeUser, today: LocalDate, view: HomeView, onViewCha
                     .clip(RoundedCornerShape(Radius.full))
                     .background(
                         Brush.horizontalGradient(
-                            if (colors.isDark) listOf(Color(0xFF15291E), Color(0xFF0E1A14))
+                            if (colors.isDark) listOf(Glass.darkChipStart, Glass.darkChipEnd)
                             else listOf(colors.brandSoft, colors.bgSurface),
                         ),
                     )
@@ -398,7 +398,7 @@ private fun Greeting(user: HomeUser, today: LocalDate, view: HomeView, onViewCha
                     AppText(
                         text = "B",
                         style = AppTheme.type.label,
-                        color = Color(0xFF09110D),
+                        color = Glass.logoInk,
                     )
                 }
                 AppText(
@@ -508,8 +508,8 @@ private fun IgnoredBanner(payment: IgnoredPayment, onUndo: () -> Unit) {
 internal fun HighlightCard(content: @Composable ColumnScope.() -> Unit) {
     val colors = AppTheme.colors
     val cardBrush = Brush.linearGradient(
-        if (colors.isDark) listOf(Color(0xFF28200B), Color(0xFF132018), Color(0xFF0D1611))
-        else listOf(Color(0xFFFFF8E1), colors.bgSurface),
+        if (colors.isDark) listOf(Glass.highlightDarkStart, Glass.highlightDarkMid, Glass.highlightDarkEnd)
+        else listOf(Glass.highlightLightStart, colors.bgSurface),
     )
     val rimBrush = Brush.verticalGradient(
         if (colors.isDark) listOf(colors.accentYellow.copy(alpha = 0.85f), colors.borderSubtle)
@@ -517,7 +517,7 @@ internal fun HighlightCard(content: @Composable ColumnScope.() -> Unit) {
     )
     RaisedSurface(
         faceColor = colors.bgSurfaceRaised,
-        edgeColor = if (colors.isDark) Color(0xFF241B05) else colors.accentYellowEdge,
+        edgeColor = if (colors.isDark) Glass.highlightDarkEdge else colors.accentYellowEdge,
         modifier = Modifier.fillMaxWidth(),
         cornerRadius = Radius.xl,
         border = BorderStroke(1.5.dp, rimBrush),

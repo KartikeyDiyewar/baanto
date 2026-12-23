@@ -24,6 +24,7 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import com.expenses.app.ui.components.core.AppText
 import com.expenses.app.ui.theme.AppTheme
+import com.expenses.app.ui.theme.Glass
 import com.expenses.app.ui.theme.Radius
 import com.expenses.app.ui.theme.Space
 
@@ -65,12 +66,12 @@ fun StatTile(
     val tileShape = RoundedCornerShape(Radius.lg)
     val tileBrush = when (tone) {
         StatTileTone.Positive -> Brush.linearGradient(
-            if (colors.isDark) listOf(Color(0xFF11291B), Color(0xFF0C1812))
-            else listOf(Color(0xFFE9FBEF), colors.bgSurface),
+            if (colors.isDark) listOf(Glass.tilePositiveDarkStart, Glass.tilePositiveDarkEnd)
+            else listOf(Glass.tilePositiveLightStart, colors.bgSurface),
         )
         StatTileTone.Negative -> Brush.linearGradient(
-            if (colors.isDark) listOf(Color(0xFF28131A), Color(0xFF130E11))
-            else listOf(Color(0xFFFFEDF2), colors.bgSurface),
+            if (colors.isDark) listOf(Glass.tileNegativeDarkStart, Glass.tileNegativeDarkEnd)
+            else listOf(Glass.tileNegativeLightStart, colors.bgSurface),
         )
         StatTileTone.Neutral -> Brush.linearGradient(listOf(colors.bgSurface, colors.bgSurface))
     }

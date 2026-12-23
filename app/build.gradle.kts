@@ -37,6 +37,8 @@ android {
         manifestPlaceholders["oldLinkHost"] = oldLinkHost
         // Server, sign-in and push settings (docs/server.md 9.8). Placeholders come from gradle.properties.
         buildConfigField("String", "GOOGLE_WEB_CLIENT_ID", stringProperty("app.googleWebClientId"))
+        buildConfigField("String", "SUPABASE_URL", stringProperty("app.supabaseUrl"))
+        buildConfigField("String", "SUPABASE_PUBLISHABLE_KEY", stringProperty("app.supabasePublishableKey"))
         buildConfigField("String", "FCM_PROJECT_ID", stringProperty("app.fcm.projectId"))
         buildConfigField("String", "FCM_APPLICATION_ID", stringProperty("app.fcm.applicationId"))
         buildConfigField("String", "FCM_API_KEY", stringProperty("app.fcm.apiKey"))
@@ -92,14 +94,11 @@ android {
     buildTypes {
         debug {
             // Its own app id and version name, so a debug APK installs next to the released app and can never replace
-            // it (both are signed with the same certificate). Debug builds sign in with Dev sign-in against the local
-            // server, so they need no Google client or Firebase app for this id.
+            // it (both are signed with the same certificate).
             applicationIdSuffix = ".debug"
             versionNameSuffix = "-debug"
-            // The local server (`npm run dev` in server/) as the emulator sees the Mac. Cleartext is allowed for this
-            // host only, and only in debug builds (src/debug/res/xml/network_security_config.xml).
-            buildConfigField("String", "API_BASE_URL", "\"http://10.0.2.2:8787\"")
-            // Debug builds offer "Dev sign-in" against the local server. Release builds contain none of its code.
+            buildConfigField("String", "API_BASE_URL", stringProperty("app.supabaseUrl"))
+            // Debug unit tests still sign in through the mocked /v1/auth/dev route.
             buildConfigField("boolean", "DEV_SIGN_IN", "true")
             // The in-app update reads a local folder on the Mac (docs/releasing.md, "Trying it in a debug build"),
             // never GitHub: a debug build (its own app id) must never be offered the release app. No certificate pin:
@@ -111,7 +110,7 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            buildConfigField("String", "API_BASE_URL", stringProperty("app.apiBaseUrl"))
+            buildConfigField("String", "API_BASE_URL", stringProperty("app.supabaseUrl"))
             buildConfigField("boolean", "DEV_SIGN_IN", "false")
             signingConfig = releaseSigning
         }
@@ -126,7 +125,8 @@ room {
 // A release build must not ship a placeholder: a link built with a host nobody here owns would send a friend's token
 // to a stranger, and a placeholder API or client id would make sign-in fail for everyone (docs/server.md 9.8).
 val checkReleaseConfig = tasks.register("checkReleaseConfig") {
-    val apiBaseUrl = providers.gradleProperty("app.apiBaseUrl").orElse("")
+    val supabaseUrl = providers.gradleProperty("app.supabaseUrl").orElse("")
+    val supabaseKey = providers.gradleProperty("app.supabasePublishableKey").orElse("")
     val googleWebClientId = providers.gradleProperty("app.googleWebClientId").orElse("")
     val linkHost = providers.gradleProperty("app.linkHost").orElse("")
     val oldLinkHost = providers.gradleProperty("app.oldLinkHost.${linkHost.get()}").orElse("")
@@ -134,12 +134,15 @@ val checkReleaseConfig = tasks.register("checkReleaseConfig") {
     val releaseCert = providers.gradleProperty("app.releaseCertSha256").orElse("")
     doLast {
         val problems = buildList {
-            val api = apiBaseUrl.get()
-            if (api.isBlank() || api.contains("example.workers.dev") || !api.startsWith("https://")) {
-                add("app.apiBaseUrl is a placeholder or not https")
+            val api = supabaseUrl.get()
+            if (api.isBlank() || !api.startsWith("https://") || !api.contains("supabase.co")) {
+                add("app.supabaseUrl is a placeholder or not https")
             }
-            if (googleWebClientId.get().isBlank() || googleWebClientId.get().startsWith("REPLACE_ME")) {
-                add("app.googleWebClientId is not set")
+            if (supabaseKey.get().isBlank() || supabaseKey.get().contains("service_role") || supabaseKey.get().startsWith("REPLACE_ME")) {
+                add("app.supabasePublishableKey is missing or looks like a secret key")
+            }
+            if (googleWebClientId.get().startsWith("REPLACE_ME")) {
+                add("app.googleWebClientId is a placeholder")
             }
             if (linkHost.get().isBlank() || linkHost.get() == "xpense.app") add("app.linkHost is the placeholder xpense.app")
             if (oldLinkHost.get().trim() == "xpense.app") add("app.oldLinkHost.${linkHost.get()} is the placeholder xpense.app")

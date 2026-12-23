@@ -26,3 +26,6 @@ fun openInBrowser(context: Context, url: String) {
 
 /** Opens the public repository ("See the code" on You and What we've read; the address is `source_code_url`). */
 fun openSourceCode(context: Context) = openInBrowser(context, context.getString(R.string.source_code_url))
+
+/** Opens the privacy policy (`privacy_policy_url`). */
+fun openPrivacyPolicy(context: Context) = openInBrowser(context, context.getString(R.string.privacy_policy_url))

@@ -1,17 +1,10 @@
 # Product notes
 
-Name: **SumBuddy** (sum + buddy), chosen by the owner on 2026-11-20 in place of the working name "Xpense". The name
-the app shows lives in one place, the `app_name` string resource; the friends' page build reads it from there too.
+Name: **Baanto**. The name the app shows lives in one place, the `app_name` string resource.
 
-The internal names stay as they are, because renaming any of them breaks installed apps: the application id
-`com.akhilux.xpense`, the Kotlin package `com.expenses.app`, the Worker `xpense-api`, the D1 database `xpense` and
-the Google Cloud project `xpense-515014`.
+The application id is `com.baanto.app`. The Kotlin package stays `com.expenses.app`.
 
-The link host is `sumbuddy.pages.dev` (`app.linkHost`), since 2026-11-27, when the owner asked for the sharing link
-to carry the app's name. Until then it was `xpense-pay.pages.dev` (`app.oldLinkHost.sumbuddy.pages.dev`), and versions up to 0.3.2 still
-make their links on it. Those links keep working: the old Pages project sends a browser on to the new host and still
-serves `assetlinks.json`, and the app opens a link on either host. The old project must never be deleted: its name
-would be free for anyone, and every old link would then open their page (`docs/server-setup.md` 3.4).
+The link host is `baanto.app` (`app.linkHost`). Host the static friends' page in `web/` there.
 
 ## What the app is
 
@@ -109,7 +102,7 @@ Nothing from the SMS inbox leaves the phone. Only expense entries the user choos
 ## Version 1 scope
 
 - Everything in the design is free.
-- **Plus is not in version 1.** The Plus paywall, Plus unlocked, the "SumBuddy Plus" row on the You screen and the
+- **Plus is not in version 1.** The Plus paywall, Plus unlocked, the "Baanto Plus" row on the You screen and the
   "Plus (paid)" flow branch are drawn in the design but must not be built or shown yet.
 - Bank linking through Account Aggregator is later, not version 1.
 - Splitwise import is built on the phone (2026-11-20): "Import from Splitwise instead" on New group opened from the
@@ -134,10 +127,8 @@ Nothing from the SMS inbox leaves the phone. Only expense entries the user choos
   optional phone number, labelled as not checked and only used to help friends find the person. Saving it also
   sets the name used on Home. The phone number is never sent before sign-in.
 - Options and sources: `docs/backend-options.md`.
-- Accounts (set up 2026-11-17, all free): Cloudflare (D1 `xpense`, Worker `xpense-api` on
-  `akhilu-design.workers.dev`, Pages `sumbuddy.pages.dev`, and the old link host `xpense-pay.pages.dev`), Google Cloud project `xpense-515014` (sign-in clients,
-  no billing), Firebase on the same project (Spark plan, push only). The app id is `com.akhilux.xpense`, because
-  `com.expenses.app` is taken on Google Play. Steps and where each value lives: `docs/server-setup.md`.
+- The backend is Supabase project `xkhwlmkabjqmlsmpejhp`. Sign-in is email and password, plus Google once the
+  Baanto Web client id is set. Steps: `docs/supabase-setup.md`.
 
 ## Splitting decisions (2026-11-17)
 
@@ -327,7 +318,7 @@ Design: `design/spec/screens` (`02-everyday/168` to `170`, `04-you/26` to `30` a
 lane 09C of `design/spec/flow.md`.
 How releases carry it: `docs/releasing.md`, "In-app updates".
 
-- **Where it shows.** A notification "SumBuddy 0.4.0 is ready" (once per version), a banner at the top of You
+- **Where it shows.** A notification "Baanto 0.4.0 is ready" (once per version), a banner at the top of You
   ("Update available", Update) and the App version row under More, all opening App update. Not on Home.
 - **The check.** Once a day (WorkManager every 12 hours, a 24-hour rule from the last try, plus one at each start), with
   any connection, while "Check for updates" is on. It reads `latest.json` from the newest GitHub release; nothing about
@@ -396,8 +387,8 @@ payment** is a bank debit the person marked as lent.
 
 ## Distribution and privacy (2026-11-20)
 
-- SumBuddy is not on Google Play. It is open source (GPL-3.0-or-later) and ships as a signed APK on GitHub Releases
-  (`akhilux-design/sumbuddy`), which Obtainium and Orion Store read. Checked again on 2026-11-22: Orion Store takes a
+- Baanto is not on Google Play. It is open source (GPL-3.0-or-later) and ships as a signed APK on GitHub Releases
+  (`KartikeyDiyewar/baanto`), which Obtainium and Orion Store read. Checked again on 2026-11-22: Orion Store takes a
   submission from its app; F-Droid's main repository needs a build without Google sign-in and Firebase and, since
   2026-10-16, about 3 months of development (about 2027-02-20 at the earliest); IzzyOnDroid is not a target (its AI
   policy, and it refuses a certificate named "Android Debug"); the release certificate's name is an open decision.

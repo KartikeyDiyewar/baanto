@@ -29,6 +29,7 @@ import com.expenses.app.ui.nav.You
 import com.expenses.app.ui.nav.YouAccount
 import com.expenses.app.ui.nav.isCurrent
 import com.expenses.app.ui.nav.leave
+import com.expenses.app.ui.nav.openPrivacyPolicy
 import com.expenses.app.ui.nav.openSourceCode
 import com.expenses.app.ui.nav.mainTab
 import com.expenses.app.ui.nav.rememberNavigateOnce
@@ -164,6 +165,7 @@ private fun YouRoute(
                     YouEvent.OpenAppUpdate -> onOpenAppUpdate()
                     YouEvent.OpenFamily -> onOpenFamily(shown.family != YouFamily.None)
                     YouEvent.OpenSourceCode -> openSourceCode(context)
+                    YouEvent.OpenPrivacyPolicy -> openPrivacyPolicy(context)
                     is YouEvent.SetSmsTracking -> when {
                         !event.on -> viewModel.onEvent(event)
                         context.hasSmsAccess() -> viewModel.onSmsAccessGranted()

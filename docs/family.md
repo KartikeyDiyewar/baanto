@@ -42,7 +42,7 @@ Every product choice below is listed in `decisions` with the recommendation used
 
 ### 1.3 Invite message (system share sheet, not WhatsApp-only)
 Three lines joined by "\n":
-1. "Arjun invited you to Home on SumBuddy: one monthly total for the two of you." (`%1$s` my first name, `%2$s` family name, `%3$s` `app_name`)
+1. "Arjun invited you to Home on Baanto: one monthly total for the two of you." (`%1$s` my first name, `%2$s` family name, `%3$s` `app_name`)
 2. "Get the app, then open this link on your phone to join:"
 3. the link `https://<LINK_HOST>/pay/<token>`
 4. "Only expenses you mark Family are shared. Never your SMS."
@@ -281,7 +281,7 @@ Changes to existing tests: `groups.test.ts` "validates names, phones and ids" (`
 
 ## 5. Friends' web page (`server/web`)
 
-- `public/pay.js` `parseLinkData`: when `json.family === true`, require `familyName` and `senderName` text and return `{ family: true, familyName, senderName }`; `stateOf` returns `'familyInvite'`; new `renderFamilyInvite(view, data, config)`, `textContent` only: sticker `heart_3d` (copy `design/icons/svg/heart` 3D into `public/icons/heart_3d.svg` and the build's icon list), h1 "Arjun invited you to Home", body "Home is a family month on SumBuddy: one monthly total for the two of you.", Info Row (user_plus_3d) "Get the app" / "Install SumBuddy on your phone, then open this link again to join.", footer Primary Large "Get SumBuddy" only when `config.appDownloadUrl` or `config.playStoreUrl` is set (the download link wins) (not the "(optional)" label). Document title "Family invite". App name from `config.appName`.
+- `public/pay.js` `parseLinkData`: when `json.family === true`, require `familyName` and `senderName` text and return `{ family: true, familyName, senderName }`; `stateOf` returns `'familyInvite'`; new `renderFamilyInvite(view, data, config)`, `textContent` only: sticker `heart_3d` (copy `design/icons/svg/heart` 3D into `public/icons/heart_3d.svg` and the build's icon list), h1 "Arjun invited you to Home", body "Home is a family month on Baanto: one monthly total for the two of you.", Info Row (user_plus_3d) "Get the app" / "Install Baanto on your phone, then open this link again to join.", footer Primary Large "Get Baanto" only when `config.appDownloadUrl` or `config.playStoreUrl` is set (the download link wins) (not the "(optional)" label). Document title "Family invite". App name from `config.appName`.
 - `test/page-states.mjs`: the family state renders, shows no amounts, and has no Pay button; a malformed family body → "Could not load this page". Fixture added to `test/fixtures/links.mjs`.
 
 ---
@@ -576,7 +576,7 @@ The lead accepted every recommendation below. Lead note: Room version 6, because
 
 ### Friend web page (family invite)
 - Based on: 03-getting-paid-back/14-friend-web-page-link-no-longer-works (state card) and 06-friend-web-page-no-app (layout)
-- Content: Sticker Icon/heart 3D; Display/L 'Arjun invited you to Home'; Body/M 'Home is a family month on SumBuddy: one monthly total for the two of you.'; Info Row Icon/user-plus 3D 'Get the app' / 'Install SumBuddy on your phone, then open this link again to join.'; Footer Button Primary Large 'Get SumBuddy' (only when the Play Store link exists). No amounts, no Pay button.
+- Content: Sticker Icon/heart 3D; Display/L 'Arjun invited you to Home'; Body/M 'Home is a family month on Baanto: one monthly total for the two of you.'; Info Row Icon/user-plus 3D 'Get the app' / 'Install Baanto on your phone, then open this link again to join.'; Footer Button Primary Large 'Get Baanto' (only when the Play Store link exists). No amounts, no Pay button.
 - flow.md: 03B Main path step 2 changes to: `SCREEN` `V3` **Invite partner** - By a link they open on their phone. Family members need the app. Add `SCREEN` `NEW` **Link without the app** - The web page says who invited them and to get the app first.
 
 ## Risks

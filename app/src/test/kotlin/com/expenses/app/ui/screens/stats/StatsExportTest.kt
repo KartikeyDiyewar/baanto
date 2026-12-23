@@ -213,28 +213,28 @@ class StatsExportTest {
 
     @Test fun theFileIsNamedForTheMonthOrTheDays() {
         // A whole calendar month: This month (to its end), Last month, an older month from Month view.
-        assertEquals("sumbuddy-2026-11.csv", StatsCsv.fileName("sumbuddy", november, today))
-        assertEquals("sumbuddy-2026-10.csv", StatsCsv.fileName("sumbuddy", StatsRange.of(StatsPreset.LAST_MONTH, today), today))
+        assertEquals("baanto-2026-11.csv", StatsCsv.fileName("baanto", november, today))
+        assertEquals("baanto-2026-10.csv", StatsCsv.fileName("baanto", StatsRange.of(StatsPreset.LAST_MONTH, today), today))
         assertEquals(
-            "sumbuddy-2026-08.csv",
-            StatsCsv.fileName("sumbuddy", StatsRange.forMonth(java.time.YearMonth.of(2026, 8), today), today),
+            "baanto-2026-08.csv",
+            StatsCsv.fileName("baanto", StatsRange.forMonth(java.time.YearMonth.of(2026, 8), today), today),
         )
         // Other days end at today for a range that goes on after it.
         assertEquals(
-            "sumbuddy-2026-09-01-to-2026-11-27.csv",
-            StatsCsv.fileName("sumbuddy", StatsRange.of(StatsPreset.LAST_3_MONTHS, today), today),
+            "baanto-2026-09-01-to-2026-11-27.csv",
+            StatsCsv.fileName("baanto", StatsRange.of(StatsPreset.LAST_3_MONTHS, today), today),
         )
-        assertEquals("sumbuddy-2026-01-01-to-2026-11-27.csv", StatsCsv.fileName("sumbuddy", StatsRange.of(StatsPreset.THIS_YEAR, today), today))
+        assertEquals("baanto-2026-01-01-to-2026-11-27.csv", StatsCsv.fileName("baanto", StatsRange.of(StatsPreset.THIS_YEAR, today), today))
         assertEquals(
-            "sumbuddy-2026-11-10-to-2026-11-24.csv",
-            StatsCsv.fileName("sumbuddy", StatsRange(StatsPreset.CUSTOM, LocalDate.of(2026, 11, 10), LocalDate.of(2026, 11, 24)), today),
+            "baanto-2026-11-10-to-2026-11-24.csv",
+            StatsCsv.fileName("baanto", StatsRange(StatsPreset.CUSTOM, LocalDate.of(2026, 11, 10), LocalDate.of(2026, 11, 24)), today),
         )
         assertEquals(
-            "sumbuddy-2026-11-24.csv",
-            StatsCsv.fileName("sumbuddy", StatsRange(StatsPreset.CUSTOM, LocalDate.of(2026, 11, 24), LocalDate.of(2026, 11, 24)), today),
+            "baanto-2026-11-24.csv",
+            StatsCsv.fileName("baanto", StatsRange(StatsPreset.CUSTOM, LocalDate.of(2026, 11, 24), LocalDate.of(2026, 11, 24)), today),
         )
         // The name starts with the app's name, in small letters and digits only.
-        assertEquals("sumbuddy", StatsCsv.prefixOf("SumBuddy"))
+        assertEquals("baanto", StatsCsv.prefixOf("Baanto"))
         assertEquals("export", StatsCsv.prefixOf("…"))
     }
 }

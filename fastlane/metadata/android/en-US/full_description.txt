@@ -1,4 +1,4 @@
-SumBuddy adds up your month for you. It reads the bank and UPI SMS already on your phone, finds the payments in them, and asks you to add, split or ignore each one. Your SMS never leave the phone.
+Baanto adds up your month for you. It reads the bank and UPI SMS already on your phone, finds the payments in them, and asks you to add, split or ignore each one. Your SMS never leave the phone.
 
 Track your month
 * Payments found in bank, card, wallet and UPI SMS, read on the phone
@@ -36,4 +36,4 @@ Made for India: rupees, Indian banks and UPI. Free and open source (GPL-3.0-or-l
 
 Anti-features: sign-in uses Google (Google Identity Services and Google Play services), and push messages use Firebase Cloud Messaging. Both are used only for splitting; tracking your month needs neither.
 
-SumBuddy is not affiliated with Splitwise, Google or any bank.
+Baanto is not affiliated with Splitwise, Google or any bank.

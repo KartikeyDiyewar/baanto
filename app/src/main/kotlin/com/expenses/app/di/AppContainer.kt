@@ -198,8 +198,16 @@ class AppContainer(context: Context) {
     /** The HTTP client of the splitting server: nothing is logged, and a whole call is cut off after 20 seconds. */
     val httpClient: OkHttpClient by lazy { serverHttpClient() }
 
-    /** The splitting server's API (`BuildConfig.API_BASE_URL`). */
-    val api: GroupsApi by lazy { GroupsApi(BuildConfig.API_BASE_URL, httpClient, session = { auth }) }
+    /** The Supabase project (`BuildConfig.SUPABASE_URL`). */
+    val api: GroupsApi by lazy {
+        GroupsApi(
+            BuildConfig.SUPABASE_URL,
+            httpClient,
+            session = { auth },
+            publishableKey = BuildConfig.SUPABASE_PUBLISHABLE_KEY,
+            linkHost = BuildConfig.LINK_HOST,
+        )
+    }
 
     /** The stored session, encrypted with a key in the Android Keystore. */
     private val tokenStore: TokenStore by lazy {

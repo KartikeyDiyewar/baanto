@@ -131,7 +131,7 @@ class GoogleSignInTest {
         assertEquals(CLIENT_ID, option.serverClientId)
 
         // No account for the button is a failure the screen shows, and it is not asked again.
-        assertEquals(GoogleResult.Failed, google.idToken(activity, "n-2", auto = false, autoSelect = false))
+        assertTrue(google.idToken(activity, "n-2", auto = false, autoSelect = false) is GoogleResult.Failed)
         assertEquals(2, credentials.requests.size)
     }
 
@@ -139,7 +139,7 @@ class GoogleSignInTest {
         val credentials = FakeCredentials()
         val google = GoogleSignIn("", credentials)
 
-        assertEquals(GoogleResult.Failed, google.idToken(activity, "n-1", auto = true, autoSelect = true))
+        assertTrue(google.idToken(activity, "n-1", auto = true, autoSelect = true) is GoogleResult.Failed)
         assertTrue(credentials.requests.isEmpty())
     }
 

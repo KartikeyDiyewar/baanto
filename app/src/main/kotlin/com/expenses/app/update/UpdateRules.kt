@@ -30,7 +30,7 @@ data class UpdateConfig(val releasesUrl: String, val certSha256: String) {
 /**
  * The installed app as the update check sees it.
  *
- * @param packageName its app id, for example "com.akhilux.xpense" (or "com.akhilux.xpense.debug").
+ * @param packageName its app id, for example "com.baanto.app" (or "com.baanto.app.debug").
  * @param versionCode its version code.
  * @param versionName its version name, for example "0.3.3".
  * @param certSha256 SHA-256 of the certificates it is signed with, lower-case hex, or empty when they cannot be read.

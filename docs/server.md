@@ -26,7 +26,7 @@ Read from `design/spec/screens/02-everyday` (Groups tab, split screens), `03-get
 | 02/20 Groups | My groups with my net per group, "OVERALL YOU ARE OWED", Friends (per-person totals across groups). Computed on the phone from synced data. |
 | 02/21-23 Groups empty, loading, Could not load | First sync of a group can be slow or fail; "Nothing is lost" (outbox). |
 | 02/24 Group page | Members, balances to me ("owes you", "all settled"), this month's expenses with payer, date, split method ("equally") and "splits itself". Settle up, Remind. |
-| 02/25 Group settings | Rename; people "On SumBuddy" / "Not on SumBuddy"; add someone by name and phone; remove; leave once my balance is 0; delete (removes for everyone; the owner only, when every net is 0 or nobody else in the group is on the app, 4.6; 02/143 is the second case, how a wrong Splitwise import is removed). |
+| 02/25 Group settings | Rename; people "On Baanto" / "Not on Baanto"; add someone by name and phone; remove; leave once my balance is 0; delete (removes for everyone; the owner only, when every net is 0 or nobody else in the group is on the app, 4.6; 02/143 is the second case, how a wrong Splitwise import is removed). |
 | 02/26 New group, 02/27 Add friend | Create group with app users I already know and friends without the app (name + phone). |
 | 02/32 Join group | Invite preview before joining: inviter, group, people, "You owe ₹1,150 so far", "5 expenses in November". Accept. |
 | 02/09-13 Split it, Choose people, Split. Sorted., Undo | Group expense with payer and per-member shares; methods Equally, Amounts, %, Shares; single friends outside a group (direct split); delete for Undo. Friends are notified. |
@@ -2424,8 +2424,8 @@ hand-written router; hand-written validators. (`@cloudflare/vitest-pool-workers`
 17. **Pay by UPI with an amount** (`upi://pay?...&am=`), from the app and from a web page: some UPI apps limit
     person-to-person payment links that carry an amount. Not checked; try the main UPI apps on real phones before
     relying on it.
-18. **Link host**: decided 2026-11-17, `xpense-pay.pages.dev` (a temporary name). Changed 2026-11-27 to
-    `sumbuddy.pages.dev` (owner: the sharing link should carry the app's name). Links were already out, so the old
+18. **Link host**: decided 2026-11-17, `baanto.app` (a temporary name). Changed 2026-11-27 to
+    `baanto.app` (owner: the sharing link should carry the app's name). Links were already out, so the old
     host stays: its Pages project serves the moved site (302 to the new host, `assetlinks.json` kept), the app reads
     a link on either host (`app.oldLinkHost.<link host>`), and the Worker allows both origins (`WEB_ORIGIN_OLD`), so
     no order of deploys can stop a link from loading (`docs/server-setup.md` 3.4).
@@ -3104,7 +3104,7 @@ builds them. **Nothing is deployed and 0003 is not applied to the live database*
 
 ## Build notes, categories (2026-11-27)
 
-SumBuddy 0.3.3 adds two built-in categories, `MEDICAL` ("Medical") and `CARD_BILL` ("Card bill"), just before
+Baanto 0.3.3 adds two built-in categories, `MEDICAL` ("Medical") and `CARD_BILL` ("Card bill"), just before
 `OTHER` (docs/product.md, "Categories").
 
 1. **Server.** `validate.ts` `CATEGORIES` has nine names; `migrations/0004_categories.sql` rebuilds `expenses` with

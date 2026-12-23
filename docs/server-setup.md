@@ -1,6 +1,6 @@
 # Run your own server
 
-How to put SumBuddy's split server online on your own accounts, in order. `docs/server.md` is the contract; this file
+How to put Baanto's split server online on your own accounts, in order. `docs/server.md` is the contract; this file
 says which account to make, what to click and where each value goes. Until step 4 everything runs on your computer:
 the Worker, its database and the live rooms run in `wrangler dev`, and a debug build of the app talks to it at
 `http://10.0.2.2:8787`.
@@ -16,10 +16,10 @@ the values of the maintainer's own server (none of them is secret). In your copy
 
 | Placeholder | Meaning | Example |
 |---|---|---|
-| `<worker>` | The Worker's name (`name` in `server/wrangler.toml`) | `sumbuddy-api` |
+| `<worker>` | The Worker's name (`name` in `server/wrangler.toml`) | `baanto-api` |
 | `<subdomain>` | Your workers.dev subdomain (1.5) | `my-name` |
 | `<db>` | The D1 database name (`database_name` in `server/wrangler.toml`) | `sumbuddy` |
-| `<project-id>` | Your Google Cloud project id (2.1) | `sumbuddy-123456` |
+| `<project-id>` | Your Google Cloud project id (2.1) | `baanto-123456` |
 | `<package>` | `app.applicationId` in `gradle.properties` | `com.example.sumbuddy` |
 | `<name>`, `<host>` | The Pages project name of the friends' link page and its host (3.1, 3.2) | `my-split-links`, `my-split-links.pages.dev` |
 
@@ -190,8 +190,8 @@ Fills: `LINK_HOST` and `WEB_ORIGIN` in `server/wrangler.toml`, `app.linkHost`, t
   - `gradle.properties`: `app.linkHost=<host>`. An `app.linkHost` line in `~/.gradle/gradle.properties` would
     override it: keep the two the same, or leave it out there.
   - `server/web/wrangler.toml`: `name = "<name>"`, so that file names your project.
-- **3.4 Changing the link host later** (the maintainer did on 2026-11-27: `xpense-pay.pages.dev` to
-  `sumbuddy.pages.dev`). Links already sent, and the apps people have installed, carry the old host. Keep both
+- **3.4 Changing the link host later** (the maintainer did on 2026-11-27: `baanto.app` to
+  `baanto.app`). Links already sent, and the apps people have installed, carry the old host. Keep both
   working:
   1. Create the new project (3.2). Nothing is deployed to it yet.
   2. In `server/wrangler.toml` put the new host in `LINK_HOST` and `WEB_ORIGIN` and add
@@ -219,7 +219,7 @@ Fills: `LINK_HOST` and `WEB_ORIGIN` in `server/wrangler.toml`, `app.linkHost`, t
   5. In `gradle.properties`: `app.linkHost=<new host>` and `app.oldLinkHost.<new host>=<old host>` (the key ends in
      the link host it belongs to). The next release makes its links on the new host and opens a link on either.
      Until a phone has that release, it makes links on the old host (they are sent on), and a link on the new host
-     opens the web page there, not the app: to join, that person updates the app first ("Get SumBuddy" on the page
+     opens the web page there, not the app: to join, that person updates the app first ("Get Baanto" on the page
      downloads it), then opens the link again.
   6. Check: `curl -sI https://<old host>/pay/<24 characters>` answers 302 with `location: https://<new host>/pay/...`;
      `https://<old host>/.well-known/assetlinks.json` and the same path on the new host both answer 200 with your
@@ -288,12 +288,12 @@ Fills: `LINK_HOST` and `WEB_ORIGIN` in `server/wrangler.toml`, `app.linkHost`, t
   - `ANDROID_CERT_SHA256`: SHA-256 fingerprints (`AA:BB:...`, 32 pairs), comma separated. Do not edit
     `server/web/public/.well-known/assetlinks.json` by hand: the build overwrites it. If the build warns
     "assetlinks.json keeps the placeholder fingerprint", stop: `ANDROID_CERT_SHA256` was empty.
-  - `APP_DOWNLOAD_URL`: where people get the app. The pay page's "Get SumBuddy (optional)" and the family invite
-    page's "Get SumBuddy" point at it. https only; a production build also refuses a local or placeholder host. The
-    maintainer's page uses `https://github.com/akhilux-design/sumbuddy/releases/latest/download/sumbuddy.apk`, which
+  - `APP_DOWNLOAD_URL`: where people get the app. The pay page's "Get Baanto (optional)" and the family invite
+    page's "Get Baanto" point at it. https only; a production build also refuses a local or placeholder host. The
+    maintainer's page uses `https://github.com/KartikeyDiyewar/baanto/releases/latest/download/baanto.apk`, which
     always serves the newest release (`docs/releasing.md`). With no download link the button stays hidden.
   - `PLAY_STORE_URL` is still accepted (the build checks that its id matches `ANDROID_PACKAGE`); when both are set,
-    `APP_DOWNLOAD_URL` wins. SumBuddy itself is not on Google Play.
+    `APP_DOWNLOAD_URL` wins. Baanto itself is not on Google Play.
   - The name on the page is `app_name` in `app/src/main/res/values/strings.xml` (or the build's `APP_NAME`).
   - The script deploys to the production branch `main`. Ignore the "Take a peek over at https://<hash>.<host>"
     address it prints: it belongs to that one deployment.
@@ -399,7 +399,7 @@ Fills: `FCM_PROJECT_ID` in `server/wrangler.toml`, the `FCM_SERVICE_ACCOUNT_JSON
 - **7.2 Publish the sign-in app and verify the brand** (Google Auth Platform).
   - Audience > **Publish app**. Only non-sensitive scopes are used, so no review is needed.
   - **Brand verification**, so the app name and logo appear on the Sign in with Google sheet. It needs a public home
-    page that says what the app does and a privacy policy (`PRIVACY.md` in this repository is SumBuddy's). Both must
+    page that says what the app does and a privacy policy (`PRIVACY.md` in this repository is Baanto's). Both must
     be on a domain you control by DNS: Google wants a Search Console **Domain** property, verified with a DNS record,
     by an account that is Owner of the Cloud project. A `github.io` address cannot pass (GitHub runs its DNS; Google
     refused it on 2026-11-24). Enter both URLs in Branding and add the domain under Authorized domains.
@@ -420,7 +420,7 @@ Fills: `FCM_PROJECT_ID` in `server/wrangler.toml`, the `FCM_SERVICE_ACCOUNT_JSON
   network and the fingerprints. On Android 11 and lower, one host that fails leaves the app verified for none.
 - **7.5 Release build.** `./gradlew :app:assembleRelease` fails until `app.apiBaseUrl`, `app.googleWebClientId` and
   `app.linkHost` hold real values. The committed old link host belongs to the maintainer's link host only
-  (`app.oldLinkHost.sumbuddy.pages.dev`), so a build with your own `app.linkHost` has none. `docs/releasing.md`
+  (`app.oldLinkHost.baanto.app`), so a build with your own `app.linkHost` has none. `docs/releasing.md`
   describes the maintainer's release.
 - **7.6 Free limits** read again (5).
 

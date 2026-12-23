@@ -205,7 +205,7 @@ class StatsScreenTest {
 
     @Test fun savedToDownloadsNamesTheFileWithOpen89() {
         show(StatsSamples.exportSaved)
-        inBothThemes { exists("Saved to Downloads", "sumbuddy-2026-11.csv", "Open", "Export as CSV") }
+        inBothThemes { exists("Saved to Downloads", "baanto-2026-11.csv", "Open", "Export as CSV") }
         assertTouchAtLeast48("Open")
         compose.onNodeWithText("Open").performClick()
         assertEquals(listOf(StatsEvent.OpenSaved), events)
@@ -214,10 +214,10 @@ class StatsScreenTest {
     @Test fun savedWithNoAppForCsvFilesHasNoOpen() {
         show(
             StatsSamples.exportSaved.copy(
-                exportMessage = StatsExportMessage.Saved("sumbuddy-2026-11 (1).csv", "content://x", inDownloads = true, canOpen = false),
+                exportMessage = StatsExportMessage.Saved("baanto-2026-11 (1).csv", "content://x", inDownloads = true, canOpen = false),
             ),
         )
-        exists("Saved to Downloads", "sumbuddy-2026-11 (1).csv")
+        exists("Saved to Downloads", "baanto-2026-11 (1).csv")
         absent("Open")
     }
 

@@ -1,0 +1,23 @@
+# Baanto Supabase project (local CLI defaults). The live project is xkhwlmkabjqmlsmpejhp.
+# Secrets never belong in this file.
+
+project_id = "xkhwlmkabjqmlsmpejhp"
+
+[api]
+enabled = true
+schemas = ["public"]
+extra_search_path = ["public", "extensions"]
+max_rows = 1000
+
+[db]
+major_version = 17
+
+[auth]
+enabled = true
+site_url = "https://baanto.app"
+enable_signup = true
+
+[auth.email]
+enable_signup = true
+double_confirm_changes = true
+enable_confirmations = true

@@ -255,20 +255,20 @@ class StatsViewModelTest {
         val saved = vm.state.first { it?.exportMessage != null }!!
         assertNull(saved.sheet)
         assertEquals(
-            StatsExportMessage.Saved("sumbuddy-2026-11.csv", "content://downloads/sumbuddy-2026-11.csv", inDownloads = true, canOpen = true),
+            StatsExportMessage.Saved("baanto-2026-11.csv", "content://downloads/baanto-2026-11.csv", inDownloads = true, canOpen = true),
             saved.exportMessage,
         )
         // The file holds what Statistics counts: November's two expenses, not the card bill payment or October.
         val (place, name, text) = files.written.single()
         assertEquals("downloads", place)
-        assertEquals("sumbuddy-2026-11.csv", name)
+        assertEquals("baanto-2026-11.csv", name)
         val lines = text.removePrefix("\uFEFF").split("\r\n").filter { it.isNotEmpty() }
         assertEquals(3, lines.size)
         assertEquals("Date,Payee,Category,Amount,Your share,Account,Whose,Note", lines[0])
         assertTrue(lines[1], lines[1].startsWith("2026-11-01,BigBasket,GROCERIES,500.00,500.00,"))
         assertTrue(lines[2], lines[2].startsWith("2026-11-12,Swiggy,FOOD,1000.00,1000.00,"))
         vm.onEvent(StatsEvent.OpenSaved)
-        assertEquals(StatsEffect.Open("content://downloads/sumbuddy-2026-11.csv"), vm.effect.first())
+        assertEquals(StatsEffect.Open("content://downloads/baanto-2026-11.csv"), vm.effect.first())
         // Another view takes the bar away; so does the person's own scroll.
         vm.onEvent(StatsEvent.ViewChosen(StatsView.TIME))
         assertNull(vm.state.first { it?.view == StatsView.TIME }!!.exportMessage)
@@ -299,7 +299,7 @@ class StatsViewModelTest {
         vm.state.first { it?.content?.count == 2 }
         vm.onEvent(StatsEvent.OpenExport)
         vm.onEvent(StatsEvent.ShareExport)
-        assertEquals(StatsEffect.Share("content://cache/sumbuddy-2026-11.csv"), vm.effect.first())
+        assertEquals(StatsEffect.Share("content://cache/baanto-2026-11.csv"), vm.effect.first())
         val state = vm.state.first { it?.sheet == null }!!
         assertNull(state.exportMessage)
         assertEquals("cache", files.written.single().first)
@@ -309,7 +309,7 @@ class StatsViewModelTest {
         assertEquals(StatsExportMessage.Failed(StatsExportAction.SHARE, storageFull = false), vm.state.first { it?.exportMessage != null }!!.exportMessage)
         files.next = null
         vm.onEvent(StatsEvent.RetryExport)
-        assertEquals(StatsEffect.Share("content://cache/sumbuddy-2026-11.csv"), vm.effect.first())
+        assertEquals(StatsEffect.Share("content://cache/baanto-2026-11.csv"), vm.effect.first())
     }
 
     @Test fun onAndroid8And9ThePersonPicksThePlaceFirst() = runTest {
@@ -319,7 +319,7 @@ class StatsViewModelTest {
         vm.state.first { it?.content?.count == 2 }
         vm.onEvent(StatsEvent.OpenExport)
         vm.onEvent(StatsEvent.SaveExport)
-        assertEquals(StatsEffect.PickPlace("sumbuddy-2026-11.csv"), vm.effect.first())
+        assertEquals(StatsEffect.PickPlace("baanto-2026-11.csv"), vm.effect.first())
         // Backing out of Android's "Save to" screen saves nothing.
         vm.onEvent(StatsEvent.PlacePicked(null))
         assertTrue(files.written.isEmpty())
@@ -397,7 +397,7 @@ class StatsViewModelTest {
         vm.onEvent(StatsEvent.PlacePicked("content://documents/11"))
         assertTrue(files.written.isEmpty())
         gate.complete(Unit)
-        assertEquals(StatsEffect.Share("content://cache/sumbuddy-2026-11.csv"), vm.effect.first())
+        assertEquals(StatsEffect.Share("content://cache/baanto-2026-11.csv"), vm.effect.first())
         assertTrue(vm.state.first { it?.exportMessage != null }!!.exportMessage is StatsExportMessage.Saved)
         assertEquals(listOf("cache", "content://documents/11"), files.written.map { it.first })
         assertTrue(files.discarded.isEmpty())
@@ -424,7 +424,7 @@ class StatsViewModelTest {
         /** When set, a file for sharing is written only once it completes. */
         var gate: CompletableDeferred<Unit>? = null
 
-        override val filePrefix: String = "sumbuddy"
+        override val filePrefix: String = "baanto"
         override val savesStraightToDownloads: Boolean get() = straight
 
         override fun words(): StatsCsvWords = object : StatsCsvWords {

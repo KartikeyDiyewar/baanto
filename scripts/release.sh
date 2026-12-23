@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# Builds the signed SumBuddy release APK for GitHub Releases (docs/releasing.md). Run from anywhere, on the
+# Builds the signed Baanto release APK for GitHub Releases (docs/releasing.md). Run from anywhere, on the
 # maintainer's Mac only: the signing key lives outside the repository (app/build.gradle.kts, "Release signing").
 #
 #   scripts/release.sh
 #
 # Steps: checks for a clean tree on main whose commit is already on the public repository (origin), checks that the
 # link hosts serve what the app's App Links need, runs the JVM tests, builds the signed release, checks with apksigner that the APK is signed with the release certificate (stops
-# otherwise), copies it to build/release/sumbuddy-<versionName>.apk and build/release/sumbuddy.apk, writes
+# otherwise), copies it to build/release/baanto-<versionName>.apk and build/release/baanto.apk, writes
 # build/release/SHA256SUMS and build/release/latest.json (what the app's update check reads, docs/releasing.md "In-app
 # updates") and prints the gh command that publishes them, tagged at exactly that commit.
 # It never reads, prints or copies the keystore or its password; Gradle reads them itself.
@@ -17,7 +17,7 @@ set -euo pipefail
 # SHA-256 of the certificate releases are signed with (public). With colons, it is the value ANDROID_CERT_SHA256 of
 # the friends' page needs for App Links (docs/releasing.md).
 EXPECTED_CERT_SHA256="11d2e03bb39f17d8545dd77c073bb2c6f63ca898c42cf42878155bec616f9a8b"
-REPO="akhilux-design/sumbuddy"
+REPO="KartikeyDiyewar/baanto"
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
@@ -50,7 +50,7 @@ versionCode="$(sed -n 's/^[[:space:]]*versionCode = \([0-9][0-9]*\)[[:space:]]*$
 [ -n "$versionName" ] && [ -n "$versionCode" ] || die "cannot read versionName and versionCode from app/build.gradle.kts"
 [[ "$versionName" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || die "versionName '$versionName' is not like 1.2.3"
 notes="fastlane/metadata/android/en-US/changelogs/$versionCode.txt"
-echo "release: SumBuddy $versionName (versionCode $versionCode) from $commit"
+echo "release: Baanto $versionName (versionCode $versionCode) from $commit"
 
 # 3. App Links (docs/releasing.md, docs/server-setup.md 3.4): every host of the app's link filter must already serve
 # assetlinks.json for this package and certificate. Android reads it when the app is installed or updated, and on
@@ -116,11 +116,11 @@ echo "release: signature checked (certificate SHA-256 $EXPECTED_CERT_SHA256)"
 # 6. The files to publish.
 out="build/release"
 mkdir -p "$out"
-rm -f "$out"/sumbuddy*.apk "$out/SHA256SUMS" "$out/latest.json"
-cp "$apk" "$out/sumbuddy-$versionName.apk"
-cp "$apk" "$out/sumbuddy.apk"
-(cd "$out" && shasum -a 256 "sumbuddy-$versionName.apk" sumbuddy.apk >SHA256SUMS)
-echo "release: wrote $out/sumbuddy-$versionName.apk, $out/sumbuddy.apk and $out/SHA256SUMS:"
+rm -f "$out"/baanto*.apk "$out/SHA256SUMS" "$out/latest.json"
+cp "$apk" "$out/baanto-$versionName.apk"
+cp "$apk" "$out/baanto.apk"
+(cd "$out" && shasum -a 256 "baanto-$versionName.apk" baanto.apk >SHA256SUMS)
+echo "release: wrote $out/baanto-$versionName.apk, $out/baanto.apk and $out/SHA256SUMS:"
 sed 's/^/  /' "$out/SHA256SUMS"
 
 [ -f "$notes" ] || echo "release: warning: $notes is missing; write the release notes there before publishing" >&2
@@ -130,7 +130,7 @@ sed 's/^/  /' "$out/SHA256SUMS"
 # which App update shows under WHAT'S NEW (at most 8 lines and 500 characters; the app cuts the rest). Run it again after
 # changing the notes: latest.json is written from them.
 command -v python3 >/dev/null || die "python3 is needed to write $out/latest.json"
-size="$(wc -c <"$out/sumbuddy.apk" | tr -d '[:space:]')"
+size="$(wc -c <"$out/baanto.apk" | tr -d '[:space:]')"
 python3 -I - "$out/latest.json" "$appId" "$versionCode" "$versionName" "$size" "$notes" <<'PY'
 import json, os, sys
 out, app_id, code, name, size, notes = sys.argv[1:]
@@ -158,10 +158,10 @@ cat <<EOF
 To publish, from $ROOT:
 
   gh release create v$versionName \\
-    $out/sumbuddy-$versionName.apk $out/sumbuddy.apk $out/SHA256SUMS $out/latest.json \\
-    --repo $REPO --target $fullCommit --title "SumBuddy $versionName" \\
+    $out/baanto-$versionName.apk $out/baanto.apk $out/SHA256SUMS $out/latest.json \\
+    --repo $REPO --target $fullCommit --title "Baanto $versionName" \\
     --notes-file $notes
 
-Keep sumbuddy.apk, SHA256SUMS and latest.json on every release: the app's update check reads them from the newest
+Keep baanto.apk, SHA256SUMS and latest.json on every release: the app's update check reads them from the newest
 one. A test build is published with --prerelease, which releases/latest skips, so no app is offered it.
 EOF

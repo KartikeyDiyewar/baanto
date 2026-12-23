@@ -50,6 +50,7 @@ import com.expenses.app.ui.components.core.EdgeHeight
 import com.expenses.app.ui.icons.TintedIcon
 import com.expenses.app.ui.motion.rememberPressDrop
 import com.expenses.app.ui.theme.AppTheme
+import com.expenses.app.ui.theme.Glass
 import com.expenses.app.ui.theme.LocalAppHaptics
 import com.expenses.app.ui.theme.LocalReducedMotion
 import com.expenses.app.ui.theme.Motion
@@ -230,7 +231,7 @@ fun BottomNav(
             .clip(dockShape)
             .background(
                 Brush.verticalGradient(
-                    if (colors.isDark) listOf(Color(0xFF13221B), Color(0xFF0A130F))
+                    if (colors.isDark) listOf(Glass.dockDarkStart, Glass.dockDarkEnd)
                     else listOf(colors.bgSurface, colors.bgSurfaceRaised),
                 ),
             )
@@ -301,15 +302,15 @@ private fun BottomNavPill(drop: State<Float>) {
             val r = minOf(face.height, face.width) / 2f
             val dropPx = drop.value * Motion.PressDistance.toPx()
             drawRoundRect(
-                color = if (colors.isDark) Color(0xFF07421E) else colors.brandEdge,
+                color = if (colors.isDark) Glass.pillDarkEdge else colors.brandEdge,
                 topLeft = Offset(0f, edge),
                 size = face,
                 cornerRadius = CornerRadius(r, r),
             )
             drawRoundRect(
                 brush = Brush.verticalGradient(
-                    colors = if (colors.isDark) listOf(Color(0xFF2EE874), Color(0xFF15AD4E))
-                    else listOf(Color(0xFF22D665), colors.brandPrimary),
+                    colors = if (colors.isDark) listOf(Glass.pillDarkStart, Glass.pillDarkEnd)
+                    else listOf(Glass.pillLightStart, colors.brandPrimary),
                     startY = dropPx,
                     endY = dropPx + face.height,
                 ),

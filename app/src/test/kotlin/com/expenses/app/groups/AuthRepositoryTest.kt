@@ -399,7 +399,7 @@ class AuthRepositoryTest {
         env.fake.on("POST", "/v1/auth/google", error(401, "google_token_invalid"))
         val activity = Robolectric.buildActivity(Activity::class.java).get()
 
-        assertEquals(SignInResult.Failed, auth.signInWithGoogle(activity, auto = false))
+        assertTrue(auth.signInWithGoogle(activity, auto = false) is SignInResult.Failed)
         // The sheet that opens by itself fails silently.
         assertEquals(SignInResult.Cancelled, auth.signInWithGoogle(activity, auto = true))
         assertEquals(AuthState.SignedOut, auth.state.first { it != AuthState.Loading })

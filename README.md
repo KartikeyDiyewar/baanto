@@ -1,6 +1,6 @@
-# SumBuddy
+# Baanto
 
-SumBuddy adds up your month for you. It reads the bank and UPI SMS already on your Android phone, finds the
+Baanto adds up your month for you. It reads the bank and UPI SMS already on your Android phone, finds the
 payments in them, and asks you to add, split or ignore each one. Your SMS never leave the phone.
 
 - **Your month, without typing.** Spending by category for this month or any month before, and card bills: what is due,
@@ -29,35 +29,35 @@ The screenshots use the app's made-up sample data.
 
 ## Download
 
-- **Latest APK:** <https://github.com/akhilux-design/sumbuddy/releases/latest/download/sumbuddy.apk>
-- **All releases and notes:** <https://github.com/akhilux-design/sumbuddy/releases>
+- **Latest APK:** <https://github.com/KartikeyDiyewar/baanto/releases/latest/download/baanto.apk>
+- **All releases and notes:** <https://github.com/KartikeyDiyewar/baanto/releases>
 - **[Obtainium](https://github.com/ImranR98/Obtainium)** (installs and updates apps straight from GitHub): Add App,
-  paste `https://github.com/akhilux-design/sumbuddy`, then Add. Each release carries two APKs with the same content
-  (`sumbuddy.apk` and `sumbuddy-<version>.apk`); if Obtainium asks, either one is fine.
+  paste `https://github.com/KartikeyDiyewar/baanto`, then Add. Each release carries two APKs with the same content
+  (`baanto.apk` and `baanto-<version>.apk`); if Obtainium asks, either one is fine.
 - **[Orion Store](https://github.com/RookieEnough/Orion-Store):** listed since 25 Nov 2026, under Productivity. Search for
-  SumBuddy in the app. Orion installs the same signed APK from these GitHub releases, so it updates with them. Orion may
+  Baanto in the app. Orion installs the same signed APK from these GitHub releases, so it updates with them. Orion may
   call it a "debug build" because of the certificate's name; the key is private ([`docs/releasing.md`](docs/releasing.md)).
-- **F-Droid:** later. F-Droid's main repository does not allow Google Play services or Firebase, which SumBuddy uses
+- **F-Droid:** later. F-Droid's main repository does not allow Google Play services or Firebase, which Baanto uses
   for sign-in and push, so it needs a separate build without them (`docs/publishing.md`).
 
-SumBuddy is not on Google Play. From 0.3.3 the app tells you when a new version is out and can download and install it
+Baanto is not on Google Play. From 0.3.3 the app tells you when a new version is out and can download and install it
 itself (You > App version), after checking the file against `SHA256SUMS`; Android asks you before it installs. If
 Obtainium or Orion installed it, they bring the updates and the app's own check starts off.
 
 ### Installing an APK safely
 
-1. Download only from the links above (GitHub, `github.com/akhilux-design/sumbuddy`), or let Obtainium do it.
+1. Download only from the links above (GitHub, `github.com/KartikeyDiyewar/baanto`), or let Obtainium do it.
 2. Open the file. Android asks once to let your browser or file manager "install unknown apps": allow it for that one
    app, and turn it off again afterwards if you like (Settings > Apps > Special app access > Install unknown apps).
 3. Updates install over the old version only when they are signed with the same key, so a tampered APK cannot
-   replace SumBuddy quietly. To check a download yourself, compare its SHA-256 with `SHA256SUMS` on the release page,
+   replace Baanto quietly. To check a download yourself, compare its SHA-256 with `SHA256SUMS` on the release page,
    or compare the signing certificate with the fingerprint in [`docs/releasing.md`](docs/releasing.md) (for example
-   with the AppVerifier app, or `apksigner verify --print-certs sumbuddy.apk`).
+   with the AppVerifier app, or `apksigner verify --print-certs baanto.apk`).
 4. Play Protect may warn about an app it has not seen before. That is expected for apps from outside Google Play.
 
 ## What it reads, and what never leaves your phone
 
-| | Stays on your phone | Goes to the SumBuddy server |
+| | Stays on your phone | Goes to the Baanto server |
 |---|---|---|
 | SMS text and senders | Always. Read on the phone; the app's database keeps the SMS behind each payment and those in Needs review; never in logs, never uploaded. | Never |
 | Your own (unsplit) payments, accounts, cards, card bills, notes | Always | Never |
@@ -70,10 +70,10 @@ Obtainium or Orion installed it, they bring the updates and the app's own check 
   (to tell you about a new payment, or money that looks like a friend paying you back), internet (for sign-in, splitting, Family and Import from Splitwise, and a daily
   check for a new version on GitHub) and installing an update you chose to download.
   The full list, with the ones the libraries add, is under [Permissions](#permissions).
-- **Without signing in** SumBuddy is a tracker that works fully offline, and nothing about you is stored on the
+- **Without signing in** Baanto is a tracker that works fully offline, and nothing about you is stored on the
   server.
-- **Sign-in is only for splitting, Family and Import from Splitwise**, with your Google account. The server keeps
-  your Google account id and name, never your email or picture.
+- **Sign-in is only for splitting, Family and Import from Splitwise**, with email and password or Google. The
+  server keeps your account, name, and the email you sign in with.
 - Backups to Google Drive are switched off, so your data stays in the app on this phone. Uninstalling deletes it.
 - You > Account > "Delete account and data" removes your account from the server and the data on this phone.
 
@@ -88,16 +88,16 @@ Every permission in the release APK's merged manifest:
 | `READ_SMS` | the app | Reads the bank and UPI SMS already on the phone to find payments, on the phone only. Optional: say no and add payments by hand. |
 | `RECEIVE_SMS` | the app | Reads a new bank SMS when it arrives, to show "Payment detected". Optional, as above. |
 | `POST_NOTIFICATIONS` | the app | Notifications for a payment found, for money in that looks like a friend paying back a loan, for changes in your groups and for a new version (asked for on Android 13 and later). |
-| `INTERNET` | the app | For sign-in, splitting, Family and Import from Splitwise (the SumBuddy server, Google sign-in and push), and a daily check for a new version on GitHub that sends nothing about you (turn it off in You > App version). |
-| `REQUEST_INSTALL_PACKAGES` | the app | Installs a SumBuddy update you chose to download, after it matches `SHA256SUMS`; Android asks you first, and asks once to allow it in "Install unknown apps". |
+| `INTERNET` | the app | For sign-in, splitting, Family and Import from Splitwise (the Baanto server, Google sign-in and push), and a daily check for a new version on GitHub that sends nothing about you (turn it off in You > App version). |
+| `REQUEST_INSTALL_PACKAGES` | the app | Installs a Baanto update you chose to download, after it matches `SHA256SUMS`; Android asks you first, and asks once to allow it in "Install unknown apps". |
 | `ACCESS_NETWORK_STATE` | the app (also WorkManager, Firebase Messaging) | Syncs groups only when there is a network, and shows when you are offline. |
 | `WAKE_LOCK` | WorkManager, Firebase Messaging | Keeps the phone awake for the moment background work runs: reading a new SMS, a group sync, a push message. |
 | `RECEIVE_BOOT_COMPLETED` | WorkManager | Puts waiting background work (an SMS still to read, the 12-hour group sync) back in the queue after a restart. |
 | `FOREGROUND_SERVICE` | WorkManager | On Android 11 and older, urgent background work (reading SMS, an update you chose to download) runs as a short foreground service with a quiet notification that shows no message content. |
 | `com.google.android.c2dm.permission.RECEIVE` | Firebase Cloud Messaging | Receives push messages ("group X changed") through Google Play services, only after you sign in. |
-| `com.akhilux.xpense.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` | AndroidX Core | The app's own signature permission, which keeps its internal broadcast receivers private on older Android versions. No other app can hold it. |
+| `com.baanto.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` | AndroidX Core | The app's own signature permission, which keeps its internal broadcast receivers private on older Android versions. No other app can hold it. |
 
-The Credential Manager library would also add `USE_BIOMETRIC` and `USE_FINGERPRINT` (for passkeys). SumBuddy signs
+The Credential Manager library would also add `USE_BIOMETRIC` and `USE_FINGERPRINT` (for passkeys). Baanto signs
 in with Google only, so `app/src/main/AndroidManifest.xml` removes both.
 
 ## How it works
@@ -107,13 +107,11 @@ in with Google only, so `app/src/main/AndroidManifest.xml` removes both.
   made-up SMS from Indian banks, cards, wallets and UPI apps.
 - **The app** (`app/`, Kotlin and Jetpack Compose) stores everything in a local database first and works offline.
   Splits wait in an outbox and sync when there is a network.
-- **The server** (`server/`) is a Cloudflare Worker with a D1 database and one Durable Object per group for live
-  updates. It holds only what is shared: groups, members, split expenses and settlements. Balances are worked out the
-  same way on the phone and the server (`splits/` and `server/test/vectors/`).
+- **The server** is Supabase (Auth + Postgres). It holds only what is shared: groups, members, split expenses and
+  settlements. Balances are worked out the same way on the phone (`splits/` and `shared/vectors/`).
 - **Push** uses Firebase Cloud Messaging with data-only messages ("group X changed"): the phone syncs and writes the
   notification itself, so no expense passes through Google.
-- **The friends' page** (`server/web/`) is the link a friend without the app opens from WhatsApp: their share, the
-  expenses behind it, and Pay by UPI. No sign-in and no third-party requests.
+- **The friends' page** (`web/`) is the link a friend without the app opens from WhatsApp. No sign-in.
 
 ## Build from source
 
@@ -132,35 +130,22 @@ What a self-built app can do:
 - **A self-built app has no push, and cannot sign in to the public server.** Google sign-in works only for an app
   signed with the maintainer's key, and the app's Firebase values (needed for push) are not in this repository.
   Without push the app still syncs when it is opened, over the live connection while it is open, and every 12 hours.
-- A **debug** build has its own app id (`com.akhilux.xpense.debug`, version name ending in `-debug`), so it installs
-  next to the public app and can never replace it. It talks to a server on your computer (below) and offers "Dev
-  sign-in" there, so you can try splitting end to end without any Google set-up.
+- A **debug** build has its own app id (`com.baanto.app.debug`, version name ending in `-debug`), so it installs
+  next to the public app and can never replace it. It talks to the same Supabase project; sign in with email and
+  password.
 - A **release** build (`./gradlew :app:assembleRelease`) builds from a clean clone: `gradle.properties` holds the
-  public server's address, its Google web client id and the link host, none of them secret. To point it at your own
-  server, override them in `~/.gradle/gradle.properties` (see [`docs/server-setup.md`](docs/server-setup.md)). The
-  old link host in that file belongs to the public link host only, so your build does not inherit it.
+  Supabase URL, the publishable key and the link host, none of them secret. Put the Baanto Google Web client id in
+  `app.googleWebClientId` when it exists (`docs/supabase-setup.md`).
   Without the maintainer's keystore it comes out unsigned.
 
 ### Tests
 
 ```bash
 ./gradlew :parser:test :splits:test :splitwise:test :app:testDebugUnitTest
-(cd server && npm ci && npm test)
-(cd server/web && npm ci && npm test)
+(cd web && npm test)
 ```
 
-### Run the server locally
-
-```bash
-cd server
-npm ci
-cp .dev.vars.example .dev.vars        # a local secret only
-npm run db:migrate:local
-npm run dev                           # http://127.0.0.1:8787
-```
-
-The Android emulator reaches it at `http://10.0.2.2:8787`, which is where debug builds look. To put your own server
-online on free Cloudflare and Google accounts, follow [`docs/server-setup.md`](docs/server-setup.md).
+Setup for the live backend: [`docs/supabase-setup.md`](docs/supabase-setup.md).
 
 ## Repository map
 
@@ -170,8 +155,8 @@ online on free Cloudflare and Google accounts, follow [`docs/server-setup.md`](d
 | `parser/` | SMS to payments, pure Kotlin, no Android dependencies |
 | `splits/` | Split rounding and balances, pure Kotlin; same answers as the server |
 | `splitwise/` | Reads a Splitwise export (CSV) on the phone |
-| `server/` | Cloudflare Worker: sign-in, groups, sync, push |
-| `server/web/` | The friends' link page (Cloudflare Pages) |
+| `supabase/` | Postgres schema, RLS and RPCs |
+| `web/` | The friends' link page |
 | `design/spec/` | Exported copy of the Figma design: tokens, components, every screen in dark and light, the flow |
 | `design/icons/` | SVG sources of the icons |
 | `design/brand/` | The logo (Pocket Pal): its sources and where each one is used |
@@ -197,7 +182,7 @@ should not be in a public issue.
 
 ## How this was made
 
-akhilux designed SumBuddy in Figma: what it does, its flows and how every screen looks (`design/spec` is an export of
+akhilux designed Baanto in Figma: what it does, its flows and how every screen looks (`design/spec` is an export of
 that file). It was developed by akhilux with Claude Code, an AI coding tool from Anthropic, which wrote most of the
 code, tests and documentation. Changes are checked by the automated tests in this repository, by separate AI review
 passes, and on an Android emulator against the design. Commits written with Claude carry a "Co-Authored-By: Claude"
@@ -207,10 +192,10 @@ line.
 
 Copyright (C) 2026 akhilux
 
-SumBuddy is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License
+Baanto is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License
 as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version.
 
-SumBuddy is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied
+Baanto is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied
 warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public License for more details.
 The full text is in [LICENSE](LICENSE). SPDX identifier: `GPL-3.0-or-later`.
 
@@ -223,5 +208,5 @@ grant you additional permission to convey the resulting work.
 Fonts, icons and other parts that come from others keep their own licences: see
 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
-SumBuddy is an independent project. It is not affiliated with or endorsed by Splitwise, Google, NPCI or any bank;
-their names are used only to say what SumBuddy works with.
+Baanto is an independent project. It is not affiliated with or endorsed by Splitwise, Google, NPCI or any bank;
+their names are used only to say what Baanto works with.
