@@ -349,6 +349,14 @@ A payment is read from SMS and the user decides what it is.
 
 1. `SCREEN` `NEW` **Nothing here** - No payments match this filter yet.
 
+### Branch: Date range and filters in Activity
+
+1. `SCREEN` **Activity** - Date chips: All time, This month, Last month, Last 3 months, Custom. Filters opens category, account, type, amount and sort.
+2. `OUTCOME` **Tiles follow the range** - Spent and From splits count the chosen days and filters.
+3. `AUTOMATIC` **Load more** - The list reads the next 50 matching payments.
+4. `SCREEN` **Waiting payments** - When imported debits still wait, Review opens Review payments.
+5. `SCREEN` **Older SMS** - Scan older SMS opens Tracking start.
+
 ### Branch: Search in Activity
 
 1. `SCREEN` **Activity** - The Spent and From splits tiles, the chips and the list.

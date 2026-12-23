@@ -192,7 +192,8 @@ class ActivitySearchViewModelTest {
     @Test fun theChipsStillApply() = searchTest {
         val vm = viewModel()
         search(vm, "swiggy")
-        val splits = after(vm, ActivityEvent.FilterSelected(ActivityFilter.Splits))
+        vm.onEvent(ActivityEvent.FilterSelected(ActivityFilter.Splits))
+        val splits = vm.state.first { (it?.content as? ActivityContent.Days)?.selectedFilter == ActivityFilter.Splits }!!
         assertEquals(ActivityFilter.Splits, (splits.content as ActivityContent.Days).selectedFilter)
         assertEquals(setOf(id(swiggy)), splits.ids())
         assertEquals(ActivityFound(count = 1, countedPaise = 15_000), splits.search!!.found)

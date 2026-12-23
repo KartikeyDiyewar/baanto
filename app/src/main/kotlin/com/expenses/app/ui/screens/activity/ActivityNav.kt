@@ -15,13 +15,16 @@ import com.expenses.app.ui.nav.AddExpense
 import com.expenses.app.ui.nav.ExpenseDetail
 import com.expenses.app.ui.nav.MonthView
 import com.expenses.app.ui.nav.NeedsReview
+import com.expenses.app.ui.nav.ReviewPayments
 import com.expenses.app.ui.nav.Statistics
+import com.expenses.app.ui.nav.TrackingStartDate
 import com.expenses.app.ui.nav.leave
 import com.expenses.app.ui.nav.mainTab
 import com.expenses.app.ui.nav.rememberNavigateOnce
 import com.expenses.app.ui.screens.month.MonthRoute
 import com.expenses.app.ui.screens.payment.NeedsReviewRoute
 import java.time.YearMonth
+import kotlinx.coroutines.flow.map
 
 /** Registers the Activity tab, Month view and Needs review. Owned by the activity feature. */
 fun NavGraphBuilder.activityDestinations(navController: NavController) {
@@ -40,6 +43,8 @@ fun NavGraphBuilder.activityDestinations(navController: NavController) {
                     }
                 }
             },
+            onReviewWaiting = { once { navController.navigate(ReviewPayments) { launchSingleTop = true } } },
+            onScanOlder = { once { navController.navigate(TrackingStartDate) { launchSingleTop = true } } },
         )
     }
     composable<MonthView> { entry ->
@@ -69,6 +74,8 @@ private fun ActivityRoute(
     onAdd: () -> Unit,
     onOpenMonth: (YearMonth) -> Unit,
     onOpenItem: (ActivityItemId) -> Unit,
+    onReviewWaiting: () -> Unit,
+    onScanOlder: () -> Unit,
 ) {
     val resources = LocalContext.current.applicationContext.resources
     val viewModel = appViewModel { app ->
@@ -80,6 +87,10 @@ private fun ActivityRoute(
             categoryName = { resources.getString(it.label) },
             compute = app.dispatchers.default,
             lendLabels = app.loans.observePaymentLabels(),
+            accounts = app.accounts.observeAll(),
+            customCategories = app.customCategories.observeAll(),
+            trackingStartAt = app.settings.settings.map { it.trackingStartAt },
+            trackingMode = app.settings.settings.map { it.trackingMode },
         )
     }
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -90,11 +101,11 @@ private fun ActivityRoute(
             onEvent = { event ->
                 when (event) {
                     ActivityEvent.AddClicked, ActivityEvent.AddByHandClicked -> onAdd()
-                    ActivityEvent.MonthClicked -> onOpenMonth(shown.month)
+                    ActivityEvent.MonthClicked -> onOpenMonth(shown.monthOpenedFromTiles())
                     is ActivityEvent.ItemClicked -> onOpenItem(event.id)
-                    is ActivityEvent.FilterSelected, ActivityEvent.SearchClicked, is ActivityEvent.SearchChanged,
-                    ActivityEvent.SearchCleared, ActivityEvent.SearchClosed,
-                    -> viewModel.onEvent(event)
+                    ActivityEvent.ReviewWaitingClicked -> onReviewWaiting()
+                    ActivityEvent.ScanOlderClicked -> onScanOlder()
+                    else -> viewModel.onEvent(event)
                 }
             },
         )

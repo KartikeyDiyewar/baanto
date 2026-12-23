@@ -571,8 +571,10 @@ Each screen is a stateless `XScreen` with an `XViewModel`, registered from its a
   signed in. **Activity** (`ActivityViewModel`): "From splits", the Splits filter and split rows; Search (0.3.3,
   72-75: `ActivitySearchQuery` matches payee, note, category or amount, never the SMS text). The list is worked out
   on `dispatchers.default` while the field's text goes straight to the state, so typing never waits for it (a field
-  given an older text puts the next key in the wrong place); while search is open the list reads the newest 10,000
-  payments instead of 500.
+  given an older text puts the next key in the wrong place). Search is pushed into Room (`ActivityListSql`) for
+  payee, note, category, amount, account, split bill, lent friend and loan note; `ActivitySearchQuery` then refines
+  the SQL matches, including `SplitLabel` and `LendLabel`. The list pages through Room
+  (`ExpenseRepository.observeActivity`) with date, category, account, direction, amount and sort filters.
 - **Group page** (`GroupPageViewModel`, 22-25, 40-43) and **Group settings** (`GroupSettingsViewModel`, 25, 45, 46).
   The placeholders show while the group is `LOADING` (nothing pulled yet). "This month" lists oldest first, as 24 and
   42 draw it. Not saved rows (43): Try again runs `RejectedChanges.retry(id)` as one transaction (read, make again,
