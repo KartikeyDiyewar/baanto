@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="referrer" content="no-referrer">
+  <title>Baanto</title>
+  <style>
+    :root { color-scheme: dark light; font-family: system-ui, sans-serif; }
+    body { margin: 0; background: #09110D; color: #fff; }
+    main { max-width: 28rem; margin: 0 auto; padding: 2rem 1.25rem 3rem; }
+    h1 { font-size: 1.75rem; margin: 0 0 0.75rem; }
+    h2 { font-size: 1.15rem; margin: 1.5rem 0 0.5rem; }
+    p, li { line-height: 1.5; color: #A5BAAF; font-size: 1rem; }
+    a { color: #4BE885; }
+    .card { background: #122018; border-radius: 1rem; padding: 1rem 1.1rem; margin: 0.75rem 0; }
+    .amount { color: #fff; font-size: 1.35rem; font-weight: 650; }
+    .pay { display: inline-block; margin-top: 0.75rem; background: #4BE885; color: #09110D; text-decoration: none; font-weight: 650; padding: 0.75rem 1rem; border-radius: 0.75rem; min-height: 48px; box-sizing: border-box; }
+    .muted { color: #A5BAAF; }
+    ul { padding-left: 1.1rem; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Baanto</h1>
+    <p id="status">Opening this pay link…</p>
+    <div id="page" hidden></div>
+    <p>SMS stay on the phone. This page only shows what a friend chose to share.</p>
+    <p><a href="https://github.com/KartikeyDiyewar/baanto/releases/latest/download/baanto.apk">Get Baanto</a></p>
+  </main>
+  <script>
+    const SUPABASE_URL = "https://xkhwlmkabjqmlsmpejhp.supabase.co";
+    const PUBLISHABLE_KEY = "sb_publishable_RWF3C0ryF637qnS_FXXuPQ_kEHCg-g_";
+    const UPI_ID = /^[A-Za-z0-9._-]{2,64}@[A-Za-z][A-Za-z0-9]{1,63}$/;
+    const status = document.getElementById("status");
+    const page = document.getElementById("page");
+
+    function rupees(paise) {
+      const n = Number(paise) || 0;
+      return "₹" + Math.floor(n / 100).toLocaleString("en-IN") + "." + String(n % 100).padStart(2, "0");
+    }
+
+    function upiAmount(paise) {
+      const n = Number(paise) || 0;
+      return Math.floor(n / 100) + "." + String(n % 100).padStart(2, "0");
+    }
+
+    function upiUrl(upiId, name, amountPaise, note) {
+      if (typeof upiId !== "string" || !UPI_ID.test(upiId)) return null;
+      const params = [
+        "pa=" + encodeURIComponent(upiId).replace(/%40/g, "@"),
+        "pn=" + encodeURIComponent(name || "Baanto"),
+        "am=" + upiAmount(amountPaise),
+        "cu=INR",
+      ];
+      if (note) params.push("tn=" + encodeURIComponent(note));
+      return "upi://pay?" + params.join("&");
+    }
+
+    function el(tag, text, className) {
+      const node = document.createElement(tag);
+      if (text) node.textContent = text;
+      if (className) node.className = className;
+      return node;
+    }
+
+    function renderPay(data) {
+      page.hidden = false;
+      page.replaceChildren();
+      const friend = data.friendName || "You";
+      const sender = data.senderName || "A friend";
+      const group = data.groupName ? " in " + data.groupName : "";
+      status.textContent = sender + " shared what " + friend + " owes" + group + ".";
+
+      const owes = Array.isArray(data.owes) ? data.owes : [];
+      const owed = Array.isArray(data.owed) ? data.owed : [];
+      if (owes.length === 0 && owed.length === 0) {
+        page.append(el("p", friend + " is settled up" + group + "."));
+      }
+      if (owes.length > 0) {
+        page.append(el("h2", "Who to pay"));
+        for (const row of owes) {
+          const card = el("div", "", "card");
+          card.append(el("p", (row.toName || "A friend") + " · " + rupees(row.amountPaise), "amount"));
+          const upiId = row.upiId || data.upiId;
+          if (upiId) card.append(el("p", "UPI ID " + upiId, "muted"));
+          const href = upiUrl(upiId, row.toName, row.amountPaise, data.groupName);
+          if (href) {
+            const pay = el("a", "Pay by UPI", "pay");
+            pay.href = href;
+            card.append(pay);
+          } else {
+            card.append(el("p", "Ask " + (row.toName || "them") + " for a UPI ID to pay from this page."));
+          }
+          page.append(card);
+        }
+      }
+      if (owed.length > 0) {
+        page.append(el("h2", "Who owes you"));
+        const list = document.createElement("ul");
+        for (const row of owed) {
+          list.append(el("li", (row.fromName || "A friend") + " owes " + rupees(row.amountPaise)));
+        }
+        page.append(list);
+      }
+      const expenses = Array.isArray(data.expenses) ? data.expenses : [];
+      if (expenses.length > 0) {
+        page.append(el("h2", "Your expenses"));
+        const list = document.createElement("ul");
+        for (const row of expenses) {
+          list.append(el("li", (row.description || "Expense") + " · your share " + rupees(row.yourSharePaise)));
+        }
+        page.append(list);
+      }
+    }
+
+    const token = location.pathname.split("/").filter(Boolean).pop();
+    if (!token || token === "index.html") {
+      status.textContent = "This link is incomplete.";
+    } else {
+      fetch(SUPABASE_URL + "/rest/v1/rpc/public_link", {
+        method: "POST",
+        headers: {
+          apikey: PUBLISHABLE_KEY,
+          Authorization: "Bearer " + PUBLISHABLE_KEY,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ p_token: token }),
+      }).then(async (res) => {
+        const data = await res.json();
+        if (!data) { status.textContent = "This link no longer works."; return; }
+        if (data.family) {
+          status.textContent = data.senderName + " invited you to " + data.familyName + " on Baanto.";
+          return;
+        }
+        renderPay(data);
+      }).catch(() => { status.textContent = "Could not load this link. Try again."; });
+    }
+  </script>
+</body>
+</html>

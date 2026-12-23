@@ -111,7 +111,8 @@ class ActivityLentTest {
         val me = after(vm, ActivityEvent.FilterSelected(ActivityFilter.Me))
         assertTrue(me.rows().any { it.id == ActivityItemId.Expense(lent) })
         for (filter in listOf(ActivityFilter.Family, ActivityFilter.Splits, ActivityFilter.Ignored)) {
-            val shown = after(vm, ActivityEvent.FilterSelected(filter))
+            after(vm, ActivityEvent.FilterSelected(filter))
+            val shown = vm.state.first { (it?.content as? ActivityContent.Days)?.selectedFilter == filter }!!
             assertTrue("$filter lists the lent payment", shown.rows().none { it.id == ActivityItemId.Expense(lent) })
         }
     }

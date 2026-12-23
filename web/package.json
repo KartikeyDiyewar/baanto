@@ -1,0 +1,7 @@
+{
+  "name": "baanto-web",
+  "private": true,
+  "scripts": {
+    "test": "node test/page.test.mjs"
+  }
+}

@@ -115,7 +115,7 @@ internal class YouJoinTestAuth(
         override val configured: Boolean = false
 
         override suspend fun idToken(activity: Activity, nonce: String, auto: Boolean, autoSelect: Boolean): GoogleResult =
-            GoogleResult.Failed
+            GoogleResult.Failed()
 
         override suspend fun clearState() = Unit
     }

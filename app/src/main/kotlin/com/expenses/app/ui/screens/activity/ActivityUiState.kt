@@ -2,8 +2,12 @@ package com.expenses.app.ui.screens.activity
 
 import androidx.compose.runtime.Immutable
 import com.expenses.app.data.category.Category
+import com.expenses.app.data.category.CustomCategory
+import com.expenses.app.data.model.Account
+import com.expenses.app.data.model.ActivityListSort
 import com.expenses.app.data.model.PaidWith
 import com.expenses.app.ui.icons.AppIcon
+import com.expenses.parser.Direction
 import java.time.LocalDate
 import java.time.YearMonth
 
@@ -18,6 +22,16 @@ import java.time.YearMonth
  * @param content the list of payments, or [ActivityContent.Empty] when there is nothing to list yet. While searching,
  * only the payments that match both the filter and the search.
  * @param search the Search field and what it found, or null while search is closed.
+ * @param range the days the list and the tiles cover.
+ * @param filters the extra filters (category, account, direction, amount, sort).
+ * @param sheet the bottom sheet that is open, or null.
+ * @param hasMore true when more matching payments can be loaded.
+ * @param waitingCount how many imported debits still wait for a decision.
+ * @param canScanOlder true when SMS tracking is on, so older messages can be read.
+ * @param accounts accounts the filter sheet offers.
+ * @param customCategories the person's own categories the filter sheet offers.
+ * @param today the current day, for Choose dates.
+ * @param earliest the first day Choose dates offers, or null.
  */
 @Immutable
 data class ActivityUiState(
@@ -26,7 +40,21 @@ data class ActivityUiState(
     val fromSplitsPaise: Long,
     val content: ActivityContent,
     val search: ActivitySearch? = null,
-)
+    val range: ActivityDateRange = ActivityDateRange.allTime(),
+    val filters: ActivityExtraFilters = ActivityExtraFilters(),
+    val sheet: ActivitySheet? = null,
+    val hasMore: Boolean = false,
+    val waitingCount: Int = 0,
+    val canScanOlder: Boolean = false,
+    val accounts: List<Account> = emptyList(),
+    val customCategories: List<CustomCategory> = emptyList(),
+    val today: LocalDate = LocalDate.now(),
+    val earliest: LocalDate? = null,
+) {
+    /** How many extra filters and a non-default range or sort are on. */
+    val activeFilterCount: Int
+        get() = filters.activeCount + if (range.preset != ActivityDatePreset.ALL_TIME) 1 else 0
+}
 
 /**
  * Search in Activity (v0.3.3 suggestion 2, 72 to 75): the field in the tiles' place and the line under the chips.
@@ -69,6 +97,8 @@ sealed interface ActivityContent {
     data class Days(
         val selectedFilter: ActivityFilter,
         val days: List<ActivityDay>,
+        /** False when the list is sorted by amount: rows then have no day headings. */
+        val groupedByDay: Boolean = true,
     ) : ActivityContent
 }
 
@@ -299,4 +329,145 @@ sealed interface ActivityEvent {
 
     /** Back while searching: search closes and the tiles come back. */
     data object SearchClosed : ActivityEvent
+
+    /** A date-range chip. Custom opens Choose dates. */
+    data class RangeSelected(val preset: ActivityDatePreset) : ActivityEvent
+
+    /** The Filters chip: open the filter sheet. */
+    data object OpenFilters : ActivityEvent
+
+    /** Close the open sheet without applying a draft. */
+    data object CloseSheet : ActivityEvent
+
+    /** Apply the filter sheet's choices. */
+    data class ApplyFilters(val filters: ActivityExtraFilters) : ActivityEvent
+
+    /** Clear every extra filter, the date range and the sort. */
+    data object ClearFilters : ActivityEvent
+
+    /** Load the next page of matching payments. */
+    data object LoadMore : ActivityEvent
+
+    /** The waiting-payments banner: open Review payments. */
+    data object ReviewWaitingClicked : ActivityEvent
+
+    /** Scan older SMS: open Tracking start. */
+    data object ScanOlderClicked : ActivityEvent
+
+    /** A day picked for From in Choose dates. */
+    data class FromPicked(val date: LocalDate) : ActivityEvent
+
+    /** A day picked for To in Choose dates. */
+    data class ToPicked(val date: LocalDate) : ActivityEvent
+
+    /** Show in Choose dates. */
+    data object ShowDates : ActivityEvent
+}
+
+/** The days Activity lists and counts. */
+enum class ActivityDatePreset {
+    ALL_TIME,
+    THIS_MONTH,
+    LAST_MONTH,
+    LAST_3_MONTHS,
+    CUSTOM,
+}
+
+/**
+ * The range Activity is showing.
+ *
+ * @param preset the chip that is chosen.
+ * @param from the first day, or null for All time.
+ * @param to the last day, or null for All time.
+ */
+@Immutable
+data class ActivityDateRange(
+    val preset: ActivityDatePreset,
+    val from: LocalDate? = null,
+    val to: LocalDate? = null,
+) {
+    companion object {
+        fun allTime() = ActivityDateRange(ActivityDatePreset.ALL_TIME)
+
+        fun of(preset: ActivityDatePreset, today: LocalDate): ActivityDateRange {
+            val month = YearMonth.from(today)
+            return when (preset) {
+                ActivityDatePreset.ALL_TIME -> allTime()
+                ActivityDatePreset.THIS_MONTH, ActivityDatePreset.CUSTOM ->
+                    ActivityDateRange(preset, month.atDay(1), month.atEndOfMonth())
+                ActivityDatePreset.LAST_MONTH ->
+                    month.minusMonths(1).let { ActivityDateRange(preset, it.atDay(1), it.atEndOfMonth()) }
+                ActivityDatePreset.LAST_3_MONTHS ->
+                    ActivityDateRange(preset, month.minusMonths(2).atDay(1), today)
+            }
+        }
+    }
+}
+
+/** Debit, credit, or both. */
+enum class ActivityDirectionFilter { ALL, DEBIT, CREDIT }
+
+/**
+ * Extra filters besides the scope chips.
+ *
+ * @param categories built-in categories; empty with [customCategoryIds] empty means every category.
+ * @param customCategoryIds the person's own categories.
+ * @param accountId one account, or null.
+ * @param paidWith one way of paying, or null.
+ * @param direction debit, credit, or all.
+ * @param minRupees lowest amount in whole rupees, or null.
+ * @param maxRupees highest amount in whole rupees, or null.
+ * @param sort the order of the list.
+ */
+@Immutable
+data class ActivityExtraFilters(
+    val categories: Set<Category> = emptySet(),
+    val customCategoryIds: Set<Long> = emptySet(),
+    val accountId: Long? = null,
+    val paidWith: PaidWith? = null,
+    val direction: ActivityDirectionFilter = ActivityDirectionFilter.ALL,
+    val minRupees: Long? = null,
+    val maxRupees: Long? = null,
+    val sort: ActivityListSort = ActivityListSort.NEWEST,
+) {
+    val activeCount: Int
+        get() = listOf(
+            categories.isNotEmpty() || customCategoryIds.isNotEmpty(),
+            accountId != null || paidWith != null,
+            direction != ActivityDirectionFilter.ALL,
+            minRupees != null || maxRupees != null,
+            sort != ActivityListSort.NEWEST,
+        ).count { it }
+
+    val directionOrNull: Direction?
+        get() = when (direction) {
+            ActivityDirectionFilter.ALL -> null
+            ActivityDirectionFilter.DEBIT -> Direction.DEBIT
+            ActivityDirectionFilter.CREDIT -> Direction.CREDIT
+        }
+
+    /** True when Needs review rows cannot match: they have no category, account, direction or amount. */
+    val hidesReviews: Boolean
+        get() = categories.isNotEmpty() || customCategoryIds.isNotEmpty() ||
+            accountId != null || paidWith != null ||
+            direction != ActivityDirectionFilter.ALL ||
+            minRupees != null || maxRupees != null
+}
+
+/** The month Month view opens on from Activity's tiles. Multi-month ranges open the current month. */
+internal fun ActivityUiState.monthOpenedFromTiles(): YearMonth = when (range.preset) {
+    ActivityDatePreset.LAST_MONTH -> range.from?.let(YearMonth::from) ?: month.minusMonths(1)
+    ActivityDatePreset.THIS_MONTH, ActivityDatePreset.ALL_TIME, ActivityDatePreset.LAST_3_MONTHS,
+    ActivityDatePreset.CUSTOM,
+    -> month
+}
+
+/** The bottom sheet over Activity. */
+@Immutable
+sealed interface ActivitySheet {
+    /** Category, account, direction, amount and sort. */
+    data class Filters(val draft: ActivityExtraFilters) : ActivitySheet
+
+    /** Custom date range. */
+    data class Dates(val from: LocalDate, val to: LocalDate, val wrongOrder: Boolean = false) : ActivitySheet
 }

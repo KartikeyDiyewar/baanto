@@ -26,7 +26,7 @@ dependencies {
 tasks.test {
     // The vector files live outside the module: shared/vectors (the contract's place), or server/test/vectors while
     // the server keeps its copy there. The first folder that has them is used.
-    val folders = listOf("shared/vectors", "server/test/vectors").map { rootProject.layout.projectDirectory.dir(it) }
+    val folders = listOf("shared/vectors").map { rootProject.layout.projectDirectory.dir(it) }
     systemProperty("vectors.dirs", folders.joinToString(File.pathSeparator) { it.asFile.absolutePath })
     folders.forEachIndexed { index, folder ->
         inputs.files(fileTree(folder) { include("*.json") }).withPropertyName("vectors$index").withPathSensitivity(PathSensitivity.RELATIVE)

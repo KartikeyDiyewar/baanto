@@ -98,8 +98,8 @@ internal object StatsCsv {
     fun bytes(rows: List<StatsExportRow>, words: StatsCsvWords): ByteArray = text(rows, words).toByteArray(Charsets.UTF_8)
 
     /**
-     * The file's name: `sumbuddy-2026-11.csv` for a whole calendar month (This month, Last month, an older month opened
-     * from Month view), `sumbuddy-2026-11-24.csv` for one day, else `sumbuddy-2026-09-01-to-2026-11-27.csv`, ending at
+     * The file's name: `baanto-2026-11.csv` for a whole calendar month (This month, Last month, an older month opened
+     * from Month view), `baanto-2026-11-24.csv` for one day, else `baanto-2026-09-01-to-2026-11-27.csv`, ending at
      * today for a range that goes on after it. The app's name comes from [prefix].
      */
     fun fileName(prefix: String, range: StatsRange, today: LocalDate): String {
@@ -146,7 +146,7 @@ enum class StatsExportAction {
 @Immutable
 sealed interface StatsExportMessage {
     /**
-     * "Saved to Downloads" / "sumbuddy-2026-11.csv" with Open (v0.3.3 89).
+     * "Saved to Downloads" / "baanto-2026-11.csv" with Open (v0.3.3 89).
      *
      * @param fileName the file's name as it was saved (Android adds " (1)" when the name is taken).
      * @param uri where the file is, for Open.

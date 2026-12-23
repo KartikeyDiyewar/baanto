@@ -627,7 +627,7 @@ Share:
 The message (strings; the app name only through `app_name`):
 
 ```
-Flat 302 is on SumBuddy now, with our balances from Splitwise.
+Flat 302 is on Baanto now, with our balances from Splitwise.
 Open the link with your name to see what you owe and pay. No app needed.
 Priya Nair: https://<LINK_HOST>/pay/<token>
 Kiran Rao: https://<LINK_HOST>/pay/<token>
@@ -989,7 +989,7 @@ Alternative drawn once (README): the Problem banner 'Could not do that now' / 'T
 
 ### Group settings (nobody else joined), 02-everyday/143, new
 - Based on: 02-everyday/25-group-settings
-- Content: Owner Arjun Mehta (Owner tag); Priya Nair and Kiran Rao 'Not on SumBuddy'.
+- Content: Owner Arjun Mehta (Owner tag); Priya Nair and Kiran Rao 'Not on Baanto'.
 The Leaving section's Delete group Info Row (Icon/trash 3D) is tappable, with Subtitle 'Removes it for everyone. Nobody else has joined it yet.'
 The confirm on tap is 93 as drawn.
 - flow.md: 04 > Branch: To manage a group, add: 'SCREEN NEW Delete before anyone joins - While nobody else is on the app, the owner can delete the group without settling first.'

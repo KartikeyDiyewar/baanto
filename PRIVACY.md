@@ -1,10 +1,10 @@
-# SumBuddy privacy policy
+# Baanto privacy policy
 
 Last updated: 5 December 2026
 
-SumBuddy is a free, open-source Android app that tracks your monthly spending from the bank and UPI SMS on your
-phone, and lets you split shared expenses with friends and family. It is made and run by its maintainer, akhilux
-(<https://github.com/akhilux-design>, akhilu.design@gmail.com). This policy says what the app and its server do with your information. The
+Baanto is a free, open-source Android app that tracks your monthly spending from the bank and UPI SMS on your
+phone, and lets you split shared expenses with friends and family. It is made and run by its maintainer
+(<https://github.com/KartikeyDiyewar/baanto>). This policy says what the app and its server do with your information. The
 code that does all of this is public in this repository, so every statement here can be checked.
 
 **In short:** your SMS never leave your phone. Nothing about you is sent anywhere unless you sign in to split. Unless
@@ -14,7 +14,7 @@ Firebase Cloud Messaging, only after you sign in. Your data is never sold.
 
 ## 1. On your phone
 
-- **SMS.** With your permission, SumBuddy reads the SMS on your phone and the new ones that arrive, to find payments
+- **SMS.** With your permission, Baanto reads the SMS on your phone and the new ones that arrive, to find payments
   and card bills. This happens on the phone only. SMS text and senders are never uploaded, never sent to us or to
   anyone else, and never written to logs. You choose during set-up how far back to read, and you can refuse the SMS
   permission and add payments by hand instead.
@@ -27,42 +27,42 @@ Firebase Cloud Messaging, only after you sign in. Your data is never sold.
   has been paid back. For a friend you pick from your groups it also keeps the account id or phone number the
   group knows them by, so they keep the same colour and are recognised in your groups; this stays after you sign
   out, while you have a loan to that friend. This list is stored on the phone only. It is never sent to the
-  SumBuddy server, signed in or not, and your friend is not told and sees nothing. "Remind" writes a short message
+  Baanto server, signed in or not, and your friend is not told and sees nothing. "Remind" writes a short message
   on the phone and hands it to the app you pick in Android's share sheet; it leaves the phone only if you send it,
   and we never receive it. Signing out keeps the list; a friend is forgotten when their last loan is deleted;
   uninstalling the app or "Delete account and data" deletes it all, and it is not backed up.
 - **Your Google profile picture.** If you sign in with Google and your account has a profile picture, the phone keeps
   the picture's address (from the sign-in) and a copy of the picture, to show it in your own avatar on this phone.
-  They are never stored or used by the SumBuddy server, and never shared with anyone else: the sign-in token Google
+  They are never stored or used by the Baanto server, and never shared with anyone else: the sign-in token Google
   gives, which the server checks, carries the address, but the server reads only your account id and name. Other
   people see the first letter of your name. Both are deleted when you sign out.
 - **Export as CSV.** From Statistics you can save the expenses shown as a CSV file in your phone's Downloads, or hand
   it to an app you pick in Android's share sheet. The file is made on the phone and holds each expense's date, payee,
   category, amount, your share, account, whose it is and your note, never the text or sender of an SMS. It leaves the
   phone only if you share it; we never receive it.
-- **Backups.** Android backup is switched off for SumBuddy, so this data is not copied to Google Drive or another
+- **Backups.** Android backup is switched off for Baanto, so this data is not copied to Google Drive or another
   phone. Uninstalling the app, or "Delete account and data", deletes it from the phone.
 - **Notifications.** If you allow them, the app shows a notification when it finds a payment, when money that came
   in looks like a friend paying back a loan, when something changes in your groups, and when a new version of the app
   is ready. The notification text is written on the phone.
 - **Update check.** Once a day, while "Check for updates" is on (You > App version), and when you tap "Check now",
-  the app downloads one small public file, `latest.json`, from the newest SumBuddy release on GitHub to see whether a
+  the app downloads one small public file, `latest.json`, from the newest Baanto release on GitHub to see whether a
   newer version exists. Nothing about you, your payments or your phone is sent with that request: no account, no
   installation id, no SMS. Only when you tap "Download and install" does the app read `latest.json` and `SHA256SUMS`
   from the release again and download the new version; it is checked against `SHA256SUMS` and then installed by
   Android after it asks you. The switch starts off when another app store (such as Obtainium or Orion)
-  installed SumBuddy, and you can turn it off at any time. Debug builds never ask GitHub.
+  installed Baanto, and you can turn it off at any time. Debug builds never ask GitHub.
 
 ## 2. When you sign in (optional)
 
 Sign-in is needed only to split with friends, to share a Family month and to import a group from Splitwise. If you
 never sign in, nothing about you is stored on the server.
 
-You sign in with your Google account through Android's Credential Manager. The server checks the token Google gives
-and keeps:
+You sign in with email and password, or with Google through Android's Credential Manager. Supabase Auth keeps the
+account, and Baanto stores:
 
-- your **Google account id** (a number that identifies the account) and your **name**. Your email address and
-  profile picture are never stored on the server (the picture stays on your phone, see section 1);
+- your **email address** (for email sign-in) and your **name**. A Google profile picture stays on your phone
+  (see section 1);
 - the **phone number** and **UPI ID** you choose to add, if any. Your phone number is shown only to people in your
   groups and is never shown on the friends' web page. Your UPI ID is shown to people in your groups and, on the
   friends' web page, to someone who owes you, so they can pay you. It is not checked by us;
@@ -79,12 +79,12 @@ The server stores only what you put in a shared place:
   date, who paid and each person's share; and settlements (who paid whom, how much, and how: UPI, cash, bank transfer or other).
   Everyone in the group sees these. Your own payments that you do not split, and the money you lent, never leave the
   phone, and neither do the account, card, note, exact time or SMS behind a split.
-- **Friends without the app:** when you add a friend who does not use SumBuddy, the name and phone number you type
+- **Friends without the app:** when you add a friend who does not use Baanto, the name and phone number you type
   are stored and shown to the group. Their phone number is never shown on the web page.
 - **Links for friends:** "Remind on WhatsApp" and invites make a link (`https://<link host>/pay/...`). Anyone who has
   the link can open a page with your name, what that friend owes and the expenses behind it, and your UPI ID for Pay
   by UPI. Links expire after 90 days (Family invite links after 7 days) and can be revoked. You send the message from
-  your own WhatsApp; SumBuddy does not send it.
+  your own WhatsApp; Baanto does not send it.
 - **Family month:** only the payments you mark as Family are shared with your family: description, category, amount,
   date and who paid. Never the note, account, card, SMS or exact time.
 - **Import from Splitwise:** the export file you pick is read once on the phone and never saved, logged or uploaded.
@@ -103,7 +103,7 @@ The server stores only what you put in a shared place:
   signed in. The phone then registers a Firebase installation id (Firebase's own, not the app's installation id above)
   with Google and gets the push token through Google Play services. Signing out deletes the token. Firebase Analytics is
   not included in the app. To show your profile picture, the phone downloads it from Google's servers once after you
-  sign in with Google; Google sees that request, as it sees any request from your phone, and nothing of your SumBuddy
+  sign in with Google; Google sees that request, as it sees any request from your phone, and nothing of your Baanto
   session is sent with it. Google's privacy policy: <https://policies.google.com/privacy>.
 
 - **GitHub** hosts the app's releases. The daily update check (section 1) and a download you ask for are requests to
@@ -132,7 +132,7 @@ descriptions, tokens, request or response bodies, or IP addresses. Cloudflare ke
   sessions and push tokens. Groups that only you use are deleted. In groups shared with others, your expenses stay so
   everyone's balances stay right, and your name becomes "Former member". Your Family payments leave the family.
 - **Removing someone else's details:** anyone in a group can edit or remove a friend who does not use the app.
-  If you were added to a group without using SumBuddy and want your name or number removed, ask anyone in that group,
+  If you were added to a group without using Baanto and want your name or number removed, ask anyone in that group,
   or contact us (below).
 
 ## 8. Security
@@ -143,7 +143,7 @@ privately: see [SECURITY.md](SECURITY.md).
 
 ## 9. Children
 
-SumBuddy is not directed at children.
+Baanto is not directed at children.
 
 ## 10. Changes
 
@@ -153,6 +153,6 @@ repository.
 ## 11. Contact
 
 Email **akhilu.design@gmail.com** for any privacy question or request, such as removing your details. You do not
-need a GitHub account or the app. You can also open an issue at <https://github.com/akhilux-design/sumbuddy/issues>;
+need a GitHub account or the app. You can also open an issue at <https://github.com/KartikeyDiyewar/baanto/issues>;
 please do not post SMS text, account numbers or other personal details in a public issue. Security problems can be
 reported privately as described in [SECURITY.md](SECURITY.md).

@@ -239,10 +239,10 @@ object StatsSamples {
     /** v0.3.3 88 "Statistics (Export as CSV)": the sheet over 87. */
     val exportSheet: StatsUiState = state(meContent, sheet = StatsSheet.Export)
 
-    /** v0.3.3 89 "Statistics (export saved)": "Saved to Downloads" / "sumbuddy-2026-11.csv" with Open. */
+    /** v0.3.3 89 "Statistics (export saved)": "Saved to Downloads" / "baanto-2026-11.csv" with Open. */
     val exportSaved: StatsUiState = state(
         meContent,
-        exportMessage = StatsExportMessage.Saved("sumbuddy-2026-11.csv", "content://media/external/downloads/42", inDownloads = true, canOpen = true),
+        exportMessage = StatsExportMessage.Saved("baanto-2026-11.csv", "content://media/external/downloads/42", inDownloads = true, canOpen = true),
     )
 
     /** v0.3.3 90 "Statistics (export could not save)": "Could not save" / "The phone's storage is full." with Try again. */

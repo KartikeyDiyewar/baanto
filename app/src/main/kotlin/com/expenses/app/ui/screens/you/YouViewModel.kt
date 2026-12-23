@@ -115,6 +115,7 @@ class YouViewModel(
             }
             YouEvent.OpenAccountsAndCards, YouEvent.OpenTrackingStartDate, YouEvent.OpenWhatWeRead,
             YouEvent.OpenAccount, YouEvent.SignIn, YouEvent.OpenImport, YouEvent.OpenFamily, YouEvent.OpenSourceCode,
+            YouEvent.OpenPrivacyPolicy,
             YouEvent.OpenCategories, YouEvent.OpenAppUpdate, YouEvent.OpenLent,
             -> Unit
         }

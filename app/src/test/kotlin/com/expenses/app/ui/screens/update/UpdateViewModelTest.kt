@@ -62,7 +62,7 @@ private class FakeActions(var canInstall: Boolean = true) : UpdateActions {
 class UpdateViewModelTest {
     private val zone = ZoneId.of("Asia/Kolkata")
     private val now = LocalDateTime.of(2026, 11, 16, 12, 0)
-    private val release = ReleaseInfo("com.akhilux.xpense", 7, "0.3.4", 4_200_000, listOf("Faster"))
+    private val release = ReleaseInfo("com.baanto.app", 7, "0.3.4", 4_200_000, listOf("Faster"))
     private val upToDate = UpdateOverview(
         enabled = true,
         installedName = "0.3.3",

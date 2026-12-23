@@ -9,7 +9,14 @@ import kotlinx.serialization.Serializable
 
 /** `User` (4.5): the signed-in person's profile. */
 @Serializable
-data class UserDto(val id: String, val name: String, val phone: String? = null, val upiId: String? = null)
+data class UserDto(
+    val id: String,
+    val name: String,
+    val phone: String? = null,
+    val upiId: String? = null,
+    /** True until the person saves Your name (`get_me`). Older answers omit it. */
+    val isNew: Boolean = false,
+)
 
 /** `POST /v1/auth/nonce` answer. */
 @Serializable

@@ -25,6 +25,7 @@ import com.expenses.app.ui.components.core.RaisedSurface
 import com.expenses.app.ui.motion.PressIndication
 import com.expenses.app.ui.theme.AppColors
 import com.expenses.app.ui.theme.AppTheme
+import com.expenses.app.ui.theme.Glass
 import com.expenses.app.ui.theme.Motion
 import com.expenses.app.ui.theme.Radius
 import com.expenses.app.ui.theme.Space
@@ -121,13 +122,13 @@ fun AppButton(
     }
     val faceBrush = if (style == ButtonStyle.Primary) {
         Brush.verticalGradient(
-            if (colors.isDark) listOf(Color(0xFF2CE671), Color(0xFF17BA55))
-            else listOf(Color(0xFF22D665), Color(0xFF13A84B)),
+            if (colors.isDark) listOf(Glass.buttonPrimaryDarkStart, Glass.buttonPrimaryDarkEnd)
+            else listOf(Glass.buttonPrimaryLightStart, Glass.buttonPrimaryLightEnd),
         )
     } else null
     val edge = when (style) {
-        ButtonStyle.Primary -> if (colors.isDark) Color(0xFF074520) else colors.brandEdge
-        ButtonStyle.Secondary -> if (colors.isDark) Color(0xFF0C1510) else colors.edgeNeutral
+        ButtonStyle.Primary -> if (colors.isDark) Glass.buttonPrimaryDarkEdge else colors.brandEdge
+        ButtonStyle.Secondary -> if (colors.isDark) Glass.buttonSecondaryDarkEdge else colors.edgeNeutral
         ButtonStyle.Ghost -> null
     }
     val source = remember { MutableInteractionSource() }

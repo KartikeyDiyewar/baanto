@@ -34,9 +34,9 @@ sealed interface DownloadOutcome {
 
 /**
  * Downloads the newest release's APK and checks it before anything installs it (v0.3.3, App update): it reads
- * `latest.json` and `SHA256SUMS` again (the release the person saw may have been replaced), downloads `sumbuddy.apk`
- * into [dir] as `sumbuddy-<version>.apk` while computing its SHA-256, and keeps it only when the hash equals the
- * `SHA256SUMS` line for `sumbuddy.apk` and the APK is this app's next version signed like this app
+ * `latest.json` and `SHA256SUMS` again (the release the person saw may have been replaced), downloads `baanto.apk`
+ * into [dir] as `baanto-<version>.apk` while computing its SHA-256, and keeps it only when the hash equals the
+ * `SHA256SUMS` line for `baanto.apk` and the APK is this app's next version signed like this app
  * ([UpdateRules.archiveFits]). Otherwise the file is deleted. Older downloads in [dir] are deleted first.
  *
  * @param source where releases are read from.
@@ -97,7 +97,7 @@ class UpdateDownloader(
         const val SPARE_BYTES: Long = 20L * 1_000_000
 
         /** The file the APK of [release] is kept in. */
-        fun fileFor(dir: File, release: ReleaseInfo): File = File(dir, "sumbuddy-${release.versionName}.apk")
+        fun fileFor(dir: File, release: ReleaseInfo): File = File(dir, "baanto-${release.versionName}.apk")
 
         /** The most a download may grow to: twice the stated size, or [LatestJson.MAX_SIZE_BYTES] when it is not known. */
         fun maxBytes(release: ReleaseInfo): Long =

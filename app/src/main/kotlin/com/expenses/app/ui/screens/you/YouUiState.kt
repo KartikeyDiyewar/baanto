@@ -137,6 +137,9 @@ sealed interface YouEvent {
     /** The "See the code" row under PRIVACY was tapped: open the public repository in the browser. */
     data object OpenSourceCode : YouEvent
 
+    /** The "Privacy policy" row under PRIVACY was tapped: open the policy in the browser. */
+    data object OpenPrivacyPolicy : YouEvent
+
     /**
      * The "Lent to friends" row under MORE was tapped: open the Lent screen (design/spec/screens/04-you 24;
      * 03-getting-paid-back 33).

@@ -571,8 +571,10 @@ Each screen is a stateless `XScreen` with an `XViewModel`, registered from its a
   signed in. **Activity** (`ActivityViewModel`): "From splits", the Splits filter and split rows; Search (0.3.3,
   72-75: `ActivitySearchQuery` matches payee, note, category or amount, never the SMS text). The list is worked out
   on `dispatchers.default` while the field's text goes straight to the state, so typing never waits for it (a field
-  given an older text puts the next key in the wrong place); while search is open the list reads the newest 10,000
-  payments instead of 500.
+  given an older text puts the next key in the wrong place). Search is pushed into Room (`ActivityListSql`) for
+  payee, note, category, amount, account, split bill, lent friend and loan note; `ActivitySearchQuery` then refines
+  the SQL matches, including `SplitLabel` and `LendLabel`. The list pages through Room
+  (`ExpenseRepository.observeActivity`) with date, category, account, direction, amount and sort filters.
 - **Group page** (`GroupPageViewModel`, 22-25, 40-43) and **Group settings** (`GroupSettingsViewModel`, 25, 45, 46).
   The placeholders show while the group is `LOADING` (nothing pulled yet). "This month" lists oldest first, as 24 and
   42 draw it. Not saved rows (43): Try again runs `RejectedChanges.retry(id)` as one transaction (read, make again,
@@ -637,12 +639,12 @@ In `ui/screens/family/` unless named otherwise; each is a stateless screen with 
   `app_update_check` every 12 hours and `app_update_check_start` at each start, both with a connection, only after
   onboarding and while the switch is on); `UpdateChecker` applies the 24-hour rule (`UpdateRules.isCheckDue`), the store
   rule (`checksOnByDefault`) and who is offered a release (`offers`), and keeps what it found in `UpdateStore` (its own
-  DataStore file, `app_update`). `HttpUpdateSource` reads `latest.json`, `SHA256SUMS` and `sumbuddy.apk` from
+  DataStore file, `app_update`). `HttpUpdateSource` reads `latest.json`, `SHA256SUMS` and `baanto.apk` from
   `BuildConfig.UPDATE_RELEASES_URL/latest/download/` with the plain client (no https to http redirect, the APK without
   the call limit). `UpdateDownloadWorker` (expedited, `app_update_download`) runs `UpdateDownloader`: the file goes to
-  `cacheDir/updates` and is kept only when its SHA-256 is the `sumbuddy.apk` line and `UpdateRules.archiveFits`.
+  `cacheDir/updates` and is kept only when its SHA-256 is the `baanto.apk` line and `UpdateRules.archiveFits`.
   `UpdateInstaller` writes it into a `PackageInstaller` session; `UpdateInstallReceiver` gets Android's answer and App
-  update starts Android's dialog while open. `UpdateViewModel` adds the one-time "Allow SumBuddy to install updates"
+  update starts Android's dialog while open. `UpdateViewModel` adds the one-time "Allow Baanto to install updates"
   step. Notifications: channel `app_updates` (`UpdateNotifications`), all opening `AppLink.Update`.
 - **You**: the FAMILY row (`YouFamily`): Set up Family without a family, Family settings with one. **Sign in**
   `forFamily` (08). **Add to expenses**: "Swiggy is always Food · Family" when Family is chosen (25). **Expense

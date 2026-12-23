@@ -23,7 +23,24 @@
     <!-- Debug builds only, never in a release build (a release build without a Google client id does not build).
          Not in the design. -->
     <string name="signin_not_configured_title">Google sign-in is not set up</string>
-    <string name="signin_not_configured_body">This build has no Google client id (app.googleWebClientId, see docs/server-setup.md). Use Dev sign-in with the local server for now.</string>
+    <string name="signin_not_configured_body">This build has no Google client id (app.googleWebClientId, see docs/supabase-setup.md). Use email and password for now.</string>
+    <string name="signin_create_title">Create account</string>
+    <string name="signin_email_label">Email</string>
+    <string name="signin_email_invalid">That does not look like an email address.</string>
+    <string name="signin_password_label">Password</string>
+    <string name="signin_password_invalid">Use at least 6 characters.</string>
+    <string name="signin_show_password">Show password</string>
+    <string name="signin_hide_password">Hide password</string>
+    <string name="signin_email_submit">Sign in with email</string>
+    <string name="signin_create_account">Create account</string>
+    <string name="signin_need_account">Create an account</string>
+    <string name="signin_have_account">I already have an account</string>
+    <string name="signin_confirm_title">Check your email</string>
+    <string name="signin_confirm_body">Open the confirmation link, then sign in with the same email and password.</string>
+    <string name="signin_failed_credentials">That email or password is not right.</string>
+    <string name="signin_failed_exists">An account with that email already exists. Sign in instead.</string>
+    <string name="signin_failed_offline">Check your connection and try again. Nothing on this phone was changed.</string>
+    <string name="signin_debug_detail_title">Debug detail</string>
 
     <!-- Your name (after sign-in). -->
     <string name="signin_name_headline">What should we call you?</string>

@@ -557,7 +557,7 @@ class GroupsViewModelTest {
         vm.continueWithGoogle(activity)
         signInResult = SignInResult.Cancelled
         vm.continueWithGoogle(activity)
-        signInResult = SignInResult.Failed
+        signInResult = SignInResult.Failed()
         vm.continueWithGoogle(activity)
         signInResult = SignInResult.NotConfigured
         vm.continueWithGoogle(activity)

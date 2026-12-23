@@ -126,20 +126,29 @@ internal fun groupByDay(
     items: List<Pair<ActivityItem, Instant>>,
     zone: ZoneId,
     today: LocalDate,
-): List<ActivityDay> = items
-    .sortedByDescending { it.second }
-    .groupBy { it.second.atZone(zone).toLocalDate() }
-    .map { (date, dayItems) -> ActivityDay(activityDateOf(date, today), dayItems.map { it.first }) }
+    newestFirst: Boolean = true,
+): List<ActivityDay> {
+    val ordered = if (newestFirst) items.sortedByDescending { it.second } else items.sortedBy { it.second }
+    val grouped = ordered.groupBy { it.second.atZone(zone).toLocalDate() }
+    val days = if (newestFirst) grouped.entries.sortedByDescending { it.key } else grouped.entries.sortedBy { it.key }
+    return days.map { (date, dayItems) -> ActivityDay(activityDateOf(date, today), dayItems.map { it.first }) }
+}
 
 /** Adds each day to a list: its heading, then its rows 8dp apart. */
-internal fun LazyListScope.activityDays(days: List<ActivityDay>, onItemClick: (ActivityItemId) -> Unit) {
+internal fun LazyListScope.activityDays(
+    days: List<ActivityDay>,
+    groupedByDay: Boolean = true,
+    onItemClick: (ActivityItemId) -> Unit,
+) {
     days.forEach { day ->
-        item(key = "day-${day.date}") {
-            AnimatedItem {
-                SectionLabel(
-                    text = day.date.label(),
-                    modifier = Modifier.padding(vertical = SectionExtraGap),
-                )
+        if (groupedByDay) {
+            item(key = "day-${day.date}") {
+                AnimatedItem {
+                    SectionLabel(
+                        text = day.date.label(),
+                        modifier = Modifier.padding(vertical = SectionExtraGap),
+                    )
+                }
             }
         }
         items(items = day.items, key = { "item-${it.id}" }) { item ->

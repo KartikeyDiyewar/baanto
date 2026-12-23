@@ -15,7 +15,7 @@ import com.expenses.app.groups.api.GroupsApi
 fun devSignIn(api: GroupsApi): DevSignIn = LocalDevSignIn(api)
 
 private class LocalDevSignIn(private val api: GroupsApi) : DevSignIn {
-    override val available: Boolean get() = BuildConfig.DEV_SIGN_IN
+    override val available: Boolean get() = BuildConfig.DEV_SIGN_IN && !api.usesSupabase
 
     override val fakePictureUrl: String get() = DEV_PICTURE_URL
 

@@ -5,6 +5,7 @@ import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -12,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -56,7 +58,9 @@ import com.expenses.app.ui.format.formatRupees
 import com.expenses.app.ui.icons.AppIcon
 import com.expenses.app.ui.theme.AppTheme
 import com.expenses.app.ui.theme.Radius
+import com.expenses.app.ui.motion.AnimatedOverlay
 import com.expenses.app.ui.theme.Space
+import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 
 /**
@@ -85,78 +89,128 @@ fun ActivityScreen(
 ) {
     val filterScroll = rememberScrollState()
     val searching = state.search != null && state.content is ActivityContent.Days
-    BackHandler(enabled = searching) { onEvent(ActivityEvent.SearchClosed) }
-    // Set by the search button: the field takes the cursor (and the keyboard comes up) once it shows, not again after
-    // a rotation or on coming back from a payment.
+    val sheetOpen = state.sheet != null
+    BackHandler(enabled = sheetOpen) { onEvent(ActivityEvent.CloseSheet) }
+    BackHandler(enabled = searching && !sheetOpen) { onEvent(ActivityEvent.SearchClosed) }
     var focusSearch by rememberSaveable { mutableStateOf(false) }
-    LazyColumn(
-        modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(
-            start = Space.s16,
-            top = contentPadding.calculateTopPadding() + Space.s8,
-            end = Space.s16,
-            bottom = contentPadding.calculateBottomPadding() + Space.s8,
-        ),
-        verticalArrangement = Arrangement.spacedBy(Space.s8),
-    ) {
-        item(key = "top") {
-            AnimatedItem {
-                ActivityTop(
-                    state = state,
-                    filterScroll = filterScroll,
-                    focusSearch = focusSearch,
-                    onSearchFocused = { focusSearch = false },
-                    onEvent = { event ->
-                        if (event == ActivityEvent.SearchClicked) focusSearch = true
-                        onEvent(event)
-                    },
-                )
-            }
+    val listState = rememberLazyListState()
+    if (state.hasMore) {
+        val lastVisible = listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0
+        val total = listState.layoutInfo.totalItemsCount
+        LaunchedEffect(lastVisible, total, state.hasMore) {
+            if (total > 0 && lastVisible >= total - 3) onEvent(ActivityEvent.LoadMore)
         }
-        when (val content = state.content) {
-            ActivityContent.Empty -> item(key = "empty") {
+    }
+    Box(modifier = modifier.fillMaxSize()) {
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            state = listState,
+            contentPadding = PaddingValues(
+                start = Space.s16,
+                top = contentPadding.calculateTopPadding() + Space.s8,
+                end = Space.s16,
+                bottom = contentPadding.calculateBottomPadding() + Space.s8,
+            ),
+            verticalArrangement = Arrangement.spacedBy(Space.s8),
+        ) {
+            item(key = "top") {
                 AnimatedItem {
-                    EmptyState(
-                        icon = AppIcon.Receipt,
-                        title = stringResource(R.string.activity_empty_title),
-                        body = stringResource(R.string.activity_empty_body),
-                        modifier = Modifier.padding(top = SectionExtraGap),
-                        action = {
-                            AppButton(
-                                label = stringResource(R.string.activity_empty_action),
-                                onClick = { onEvent(ActivityEvent.AddByHandClicked) },
-                                style = ButtonStyle.Secondary,
-                                size = ButtonSize.Medium,
-                            )
+                    ActivityTop(
+                        state = state,
+                        filterScroll = filterScroll,
+                        focusSearch = focusSearch,
+                        onSearchFocused = { focusSearch = false },
+                        onEvent = { event ->
+                            if (event == ActivityEvent.SearchClicked) focusSearch = true
+                            onEvent(event)
                         },
                     )
                 }
             }
-
-            is ActivityContent.Days -> if (content.days.isEmpty() && state.search?.found != null) {
-                item(key = "search-empty") {
-                    AnimatedItem {
-                        SearchEmpty(
-                            filter = content.selectedFilter,
-                            query = state.search.query,
-                            onClear = { onEvent(ActivityEvent.SearchCleared) },
-                        )
-                    }
+            if (state.waitingCount > 0 || state.canScanOlder) {
+                item(key = "discover") {
+                    AnimatedItem { ActivityDiscoverability(state = state, onEvent = onEvent) }
                 }
-            } else if (content.days.isEmpty()) {
-                item(key = "filter-empty") {
+            }
+            when (val content = state.content) {
+                ActivityContent.Empty -> item(key = "empty") {
                     AnimatedItem {
                         EmptyState(
-                            icon = AppIcon.Search,
-                            title = stringResource(R.string.activity_filter_empty_title),
-                            body = stringResource(R.string.activity_filter_empty_body),
+                            icon = AppIcon.Receipt,
+                            title = stringResource(R.string.activity_empty_title),
+                            body = stringResource(R.string.activity_empty_body),
                             modifier = Modifier.padding(top = SectionExtraGap),
+                            action = {
+                                AppButton(
+                                    label = stringResource(R.string.activity_empty_action),
+                                    onClick = { onEvent(ActivityEvent.AddByHandClicked) },
+                                    style = ButtonStyle.Secondary,
+                                    size = ButtonSize.Medium,
+                                )
+                            },
                         )
                     }
                 }
-            } else {
-                activityDays(days = content.days, onItemClick = { onEvent(ActivityEvent.ItemClicked(it)) })
+
+                is ActivityContent.Days -> if (content.days.isEmpty() && state.search?.found != null) {
+                    item(key = "search-empty") {
+                        AnimatedItem {
+                            SearchEmpty(
+                                filter = content.selectedFilter,
+                                query = state.search.query,
+                                onClear = { onEvent(ActivityEvent.SearchCleared) },
+                            )
+                        }
+                    }
+                } else if (content.days.isEmpty()) {
+                    item(key = "filter-empty") {
+                        AnimatedItem {
+                            EmptyState(
+                                icon = AppIcon.Search,
+                                title = stringResource(R.string.activity_filter_empty_title),
+                                body = stringResource(R.string.activity_filter_empty_body),
+                                modifier = Modifier.padding(top = SectionExtraGap),
+                                action = if (state.activeFilterCount > 0) {
+                                    {
+                                        AppButton(
+                                            label = stringResource(R.string.activity_filters_clear),
+                                            onClick = { onEvent(ActivityEvent.ClearFilters) },
+                                            style = ButtonStyle.Secondary,
+                                            size = ButtonSize.Medium,
+                                        )
+                                    }
+                                } else {
+                                    null
+                                },
+                            )
+                        }
+                    }
+                } else {
+                    activityDays(
+                        days = content.days,
+                        groupedByDay = content.groupedByDay,
+                        onItemClick = { onEvent(ActivityEvent.ItemClicked(it)) },
+                    )
+                    if (state.hasMore) {
+                        item(key = "load-more") {
+                            AppButton(
+                                label = stringResource(R.string.activity_load_more),
+                                onClick = { onEvent(ActivityEvent.LoadMore) },
+                                style = ButtonStyle.Secondary,
+                                size = ButtonSize.Medium,
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                        }
+                    }
+                }
             }
+        }
+        val sheet = state.sheet
+        AnimatedOverlay(sheet as? ActivitySheet.Filters) { filters ->
+            ActivityFiltersSheet(draft = filters.draft, state = state, onEvent = onEvent, overlay = this)
+        }
+        AnimatedOverlay(sheet as? ActivitySheet.Dates) { dates ->
+            ActivityDatesSheet(dates = dates, state = state, onEvent = onEvent, overlay = this)
         }
     }
 }
@@ -217,6 +271,7 @@ private fun ActivityTop(
                 scrollState = filterScroll,
                 onSelect = { onEvent(ActivityEvent.FilterSelected(it)) },
             )
+            ActivityRangeAndFilters(state = state, onEvent = onEvent)
         }
         val found = search?.found
         if (found != null && found.count > 0) {
@@ -312,7 +367,7 @@ private fun SearchEmpty(filter: ActivityFilter, query: String, onClear: () -> Un
 private fun ActivityStats(state: ActivityUiState, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val locale = LocalConfiguration.current.locales[0]
     val formatter = remember(locale) { DateTimeFormatter.ofPattern("MMM", locale) }
-    val spentLabel = stringResource(R.string.activity_stat_spent, state.month.format(formatter))
+    val spentLabel = state.range.spentLabel(state.month, formatter)
     val splitsLabel = stringResource(R.string.activity_stat_from_splits)
     val openLabel = stringResource(R.string.activity_open_month)
     val tileModifier = Modifier
@@ -325,6 +380,23 @@ private fun ActivityStats(state: ActivityUiState, onClick: () -> Unit, modifier:
             StatTile(label = splitsLabel, value = formatRupees(state.fromSplitsPaise), modifier = tileModifier)
         },
     )
+}
+
+@Composable
+private fun ActivityDateRange.spentLabel(month: YearMonth, formatter: DateTimeFormatter): String = when (preset) {
+    ActivityDatePreset.ALL_TIME -> stringResource(R.string.activity_stat_spent_all)
+    ActivityDatePreset.THIS_MONTH -> stringResource(R.string.activity_stat_spent, month.format(formatter))
+    ActivityDatePreset.LAST_MONTH -> stringResource(R.string.activity_stat_spent, month.minusMonths(1).format(formatter))
+    ActivityDatePreset.LAST_3_MONTHS -> stringResource(R.string.activity_stat_spent_3)
+    ActivityDatePreset.CUSTOM -> {
+        val from = from
+        val to = to
+        if (from != null && to != null) {
+            stringResource(R.string.activity_stat_spent_range, from.format(formatter), to.format(DateTimeFormatter.ofPattern("d MMM")))
+        } else {
+            stringResource(R.string.activity_stat_spent_all)
+        }
+    }
 }
 
 /**

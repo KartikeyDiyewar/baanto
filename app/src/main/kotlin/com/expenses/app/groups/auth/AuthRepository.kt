@@ -47,11 +47,14 @@ sealed interface SignInResult {
     /** The person closed Google's sheet. Nothing changed. */
     data object Cancelled : SignInResult
 
-    /** Sign-in did not work ("Could not sign in"). Nothing on the phone changed. */
-    data object Failed : SignInResult
+    /** Sign-in did not work ("Could not sign in"). Nothing on the phone changed. [detail] is for debug builds. */
+    data class Failed(val detail: String? = null, val code: String? = null) : SignInResult
 
     /** This build has no Google web client id (no Google project yet). Debug builds explain it. */
     data object NotConfigured : SignInResult
+
+    /** The account was created and Supabase sent a confirmation email. */
+    data object ConfirmEmail : SignInResult
 }
 
 /** What signing out did. */
@@ -163,19 +166,59 @@ class AuthRepository(
      */
     suspend fun signInWithGoogle(activity: Activity, auto: Boolean): SignInResult = signInLock.withLock {
         if (!google.configured) return if (auto) SignInResult.Cancelled else SignInResult.NotConfigured
-        val failed = if (auto) SignInResult.Cancelled else SignInResult.Failed
+        val failed = if (auto) SignInResult.Cancelled else SignInResult.Failed()
         val nonce = (api.nonce() as? ApiResult.Ok)?.value?.nonce ?: return failed
         val autoSelect = auto && !store.current().signedOutByUser
-        val token = when (val result = google.idToken(activity, nonce, auto, autoSelect)) {
+        // Google's ID token carries the hashed nonce; Supabase Auth hashes the raw nonce we send with the token.
+        val googleNonce = if (api.usesSupabase) api.hashedNonce(nonce) else nonce
+        val token = when (val result = google.idToken(activity, googleNonce, auto, autoSelect)) {
             is GoogleResult.Token -> result
             GoogleResult.Cancelled -> return SignInResult.Cancelled
-            GoogleResult.Failed -> return failed
+            is GoogleResult.Failed -> return if (auto) SignInResult.Cancelled else SignInResult.Failed(result.detail)
         }
-        // The ID token goes to the server, which reads only the account id and name; the picture's address is stored
-        // and used on this phone only.
         val answer = api.signInWithGoogle(GoogleSignInRequest(token.idToken, nonce, store.installationId()))
-        val response = (answer as? ApiResult.Ok)?.value ?: return failed
-        complete(response, token.pictureUrl)
+        val response = (answer as? ApiResult.Ok)?.value ?: return if (auto) {
+            SignInResult.Cancelled
+        } else {
+            SignInResult.Failed(
+                detail = (answer as? ApiResult.Error)?.error?.code,
+                code = (answer as? ApiResult.Error)?.error?.code,
+            )
+        }
+        return complete(hydrate(response), token.pictureUrl)
+    }
+
+    /** Email and password sign-in. */
+    suspend fun signInWithEmail(email: String, password: String): SignInResult = signInLock.withLock {
+        when (val answer = api.signInWithEmail(email.trim(), password)) {
+            is ApiResult.Ok -> complete(hydrate(answer.value), pictureUrl = null)
+            is ApiResult.Error -> SignInResult.Failed(detail = answer.error.code, code = answer.error.code)
+        }
+    }
+
+    /** Creates an email-and-password account. */
+    suspend fun signUpWithEmail(email: String, password: String): SignInResult = signInLock.withLock {
+        when (val answer = api.signUpWithEmail(email.trim(), password)) {
+            is ApiResult.Ok -> complete(hydrate(answer.value).copy(isNew = true), pictureUrl = null)
+            is ApiResult.Error -> if (answer.error.code == "confirm_email") {
+                SignInResult.ConfirmEmail
+            } else {
+                SignInResult.Failed(detail = answer.error.code, code = answer.error.code)
+            }
+        }
+    }
+
+    /** After GoTrue issues tokens, read the profile row so the stored name is the one friends see. */
+    private suspend fun hydrate(response: AuthResponse): AuthResponse {
+        if (!api.usesSupabase) return response
+        refreshLock.withLock {
+            access = response.accessToken
+            accessExpiresAt = response.accessExpiresAt
+            accessLoaded = true
+        }
+        val profile = (api.me() as? ApiResult.Ok)?.value ?: return response
+        val isNew = response.isNew || profile.name.isBlank() || profile.isNew
+        return response.copy(user = profile, isNew = isNew)
     }
 
     /**
@@ -185,9 +228,9 @@ class AuthRepository(
      * as a Google account with a picture would have; false for an account with none.
      */
     suspend fun signInDev(devUser: String, name: String, withPicture: Boolean = false): SignInResult = signInLock.withLock {
-        if (!dev.available) return SignInResult.Failed
+        if (!dev.available) return SignInResult.Failed()
         val answer = dev.signIn(devUser, name, store.installationId())
-        val response = (answer as? ApiResult.Ok)?.value ?: return SignInResult.Failed
+        val response = (answer as? ApiResult.Ok)?.value ?: return SignInResult.Failed()
         complete(response, pictureUrl = if (withPicture) dev.fakePictureUrl else null)
     }
 
@@ -383,7 +426,7 @@ class AuthRepository(
             }
             is ApiResult.Error -> {
                 val error = result.error
-                if (error.status == 401) {
+                if (error.status == 401 || error.code == "invalid_grant" || error.code == "refresh_token_not_found") {
                     // The server refused the refresh token: sign-in is needed, but groups and the outbox stay. The
                     // person did not sign out, so Google's state is left as it is.
                     access = null

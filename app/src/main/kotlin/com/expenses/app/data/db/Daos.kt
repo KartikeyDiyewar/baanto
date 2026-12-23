@@ -5,13 +5,16 @@ import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
+import androidx.room.RawQuery
 import androidx.room.Transaction
 import androidx.room.Update
 import androidx.room.Upsert
+import androidx.sqlite.db.SupportSQLiteQuery
 import com.expenses.app.data.category.Category
 import com.expenses.app.data.category.CustomCategory
 import com.expenses.app.data.model.Account
 import com.expenses.app.data.model.AccountType
+import com.expenses.app.data.model.ActivityListTotals
 import com.expenses.app.data.model.CardBill
 import com.expenses.app.data.model.CategoryRule
 import com.expenses.app.data.model.CategoryTotal
@@ -26,6 +29,10 @@ import com.expenses.app.data.model.ReadOutcome
 import com.expenses.app.data.model.ReadSms
 import com.expenses.app.data.model.ReviewItem
 import com.expenses.app.data.model.SmsKey
+import com.expenses.app.groups.data.GroupExpenseEntity
+import com.expenses.app.lend.LendPerson
+import com.expenses.app.lend.Loan
+import com.expenses.app.lend.LoanRepayment
 import com.expenses.parser.Direction
 import java.time.Instant
 import java.time.LocalDate
@@ -267,6 +274,37 @@ interface ExpenseDao {
     @Transaction
     @Query("SELECT * FROM expenses WHERE status = 'IGNORED' ORDER BY occurredAt DESC, id DESC LIMIT :limit")
     fun observeIgnored(limit: Int): Flow<List<ExpenseWithAccount>>
+
+    /**
+     * Activity's filtered, searched, sorted and paged payments. [query] is built by [ActivityListSql.list]; the
+     * relations load each row's account and own category.
+     */
+    @Transaction
+    @RawQuery(
+        observedEntities = [
+            Expense::class, Account::class, CustomCategory::class, GroupExpenseEntity::class,
+            Loan::class, LendPerson::class, LoanRepayment::class,
+        ],
+    )
+    fun observeActivity(query: SupportSQLiteQuery): Flow<List<ExpenseWithAccount>>
+
+    /** How many payments [query] matches ([ActivityListSql.count]). */
+    @RawQuery(
+        observedEntities = [
+            Expense::class, Account::class, CustomCategory::class, GroupExpenseEntity::class,
+            Loan::class, LendPerson::class, LoanRepayment::class,
+        ],
+    )
+    fun observeActivityCount(query: SupportSQLiteQuery): Flow<Int>
+
+    /** Counted spending of the payments [query] matches ([ActivityListSql.totals]). */
+    @RawQuery(
+        observedEntities = [
+            Expense::class, Account::class, CustomCategory::class, GroupExpenseEntity::class,
+            Loan::class, LendPerson::class, LoanRepayment::class,
+        ],
+    )
+    fun observeActivityTotals(query: SupportSQLiteQuery): Flow<ActivityListTotals>
 
     /**
      * Per category, the count and the person's share of ADDED debits in [currency] between [from] and [to], leaving out

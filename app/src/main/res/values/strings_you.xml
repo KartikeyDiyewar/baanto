@@ -51,6 +51,8 @@
          public repository (source_code_url) in the browser. -->
     <string name="you_see_code_title">See the code</string>
     <string name="you_see_code_body">The SMS reader is public</string>
+    <string name="you_privacy_policy_title">Privacy policy</string>
+    <string name="you_privacy_policy_body">What stays on this phone, and what sign-in stores</string>
     <!-- %1$s is the count, written with digit grouping ("1,902"). -->
     <plurals name="you_what_we_read_messages">
         <item quantity="one">%1$s message</item>
