@@ -16,12 +16,9 @@ These migrations were applied to the live project `xkhwlmkabjqmlsmpejhp`:
 They created `profiles`, `groups`, `members`, `expenses`, `expense_shares`, `settlements`, `changes`, `links`,
 `access_ended`, `devices`, `idempotency_keys`, RLS, the `auth.users` profile trigger, and the first RPCs.
 
-## Still to apply on the live project
-
-Apply this new file in the SQL editor (or with `supabase db push`). Do not rewrite the four files above.
-
 - `20261222010000_review_fixes.sql` — simplified transfers, invite and pay-link balances, import batch versions,
   creator UPI preference, `group_id` checks, `get_me.isNew`, `group_version`, and `run_idempotent`.
+  On the live project this landed as migration `review_fixes`.
 
 To apply every file on a fresh project:
 
